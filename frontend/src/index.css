@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+/* Base styles (Step 12) */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
