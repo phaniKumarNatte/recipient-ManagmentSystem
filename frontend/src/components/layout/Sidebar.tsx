@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router-dom';
 
-export interface NavItem {
+interface NavItem {
   to: string;
   label: string;
 }
 
-export const NAV_ITEMS: NavItem[] = [
+const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Dashboard' },
   { to: '/recipients', label: 'Recipients' },
   { to: '/import', label: 'Import' },
