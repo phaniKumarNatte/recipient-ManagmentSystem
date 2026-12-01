@@ -1,0 +1,29 @@
+{
+  "info": {
+    "name": "Recipient Management",
+    "description": "API requests for the Recipient Management System. Select the 'local' environment first.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Foundation",
+      "item": [
+        {
+          "name": "Health check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('status is ok', () => pm.expect(pm.response.json().data.status).to.eql('ok'));"
+          ] } }]
+        },
+        {
+          "name": "Unknown route returns 404",
+          "request": { "method": "GET", "url": "{{baseUrl}}/does-not-exist" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('status is 404', () => pm.response.to.have.status(404));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

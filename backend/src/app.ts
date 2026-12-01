@@ -1,0 +1,33 @@
+import express, { type Express } from 'express';
+import cors from 'cors';
+import { config } from './shared/config';
+import { requestLogger } from './shared/middlewares/requestLogger';
+import { errorHandler, notFoundHandler } from './shared/middlewares/errorHandler';
+import { getDatabaseState } from './shared/db/connect';
+
+/**
+ * app.ts builds the Express app but does NOT call listen() (Step 38).
+ * That lets Supertest import the app in tests without opening a port.
+ * Middleware order matters: parsers → routes → 404 → error handler.
+ */
+export const app: Express = express();
+
+app.use(cors({ origin: config.corsOrigin }));
+app.use(express.json({ limit: '100kb' }));
+app.use(requestLogger);
+
+// Health check (Steps 40 and 43)
+app.get('/api/health', (_req, res) => {
+  res.json({
+    success: true,
+    data: {
+      status: 'ok',
+      db: getDatabaseState(),
+      uptime: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    },
+  });
+});
+
+app.use(notFoundHandler);
+app.use(errorHandler);
