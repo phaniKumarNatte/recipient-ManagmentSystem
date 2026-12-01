@@ -1,10 +1,15 @@
 import type { ButtonHTMLAttributes } from 'react';
+import Spinner from './Spinner';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   fullWidth?: boolean;
+  /** Shows a spinner and disables the button (Step 29). */
+  isLoading?: boolean;
+  /** Text shown while loading, e.g. "Signing in…". */
+  loadingText?: string;
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -23,16 +28,22 @@ const variantClasses: Record<ButtonVariant, string> = {
 function Button({
   variant = 'primary',
   fullWidth = false,
+  isLoading = false,
+  loadingText,
   className = '',
   children,
+  disabled,
   ...buttonProps
 }: ButtonProps) {
   return (
     <button
       className={`inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${variantClasses[variant]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       {...buttonProps}
     >
-      {children}
+      {isLoading ? <Spinner /> : null}
+      {isLoading && loadingText ? loadingText : children}
     </button>
   );
 }
