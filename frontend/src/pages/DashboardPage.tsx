@@ -1,20 +1,35 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import Button from '../components/ui/Button';
 
-/** Placeholder dashboard. The logout button moves into the Header in Phase 9. */
+const CARDS = [
+  { to: '/recipients', title: 'Recipients', text: 'Search, filter and manage your recipients.' },
+  { to: '/import', title: 'Bulk import', text: 'Upload recipients from CSV, Excel or JSON.' },
+  { to: '/messages/send', title: 'Send message', text: 'Send a mock email or SMS to recipients.' },
+  { to: '/deliveries', title: 'Delivery logs', text: 'See every send attempt and its result.' },
+];
+
+/** Dashboard with quick links to each feature (Step 88). */
 function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
-    <main className="p-8">
+    <div>
       <h1 className="text-2xl font-bold">Dashboard</h1>
-      <p className="mt-2 text-slate-600">
-        Signed in as {user?.name} ({user?.role})
-      </p>
-      <Button variant="secondary" className="mt-4" onClick={logout}>
-        Log out
-      </Button>
-    </main>
+      <p className="mt-1 text-slate-600">Welcome back, {user?.name}.</p>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {CARDS.map((card) => (
+          <Link
+            key={card.to}
+            to={card.to}
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-300 hover:shadow"
+          >
+            <h2 className="font-semibold text-slate-900">{card.title}</h2>
+            <p className="mt-1 text-sm text-slate-600">{card.text}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
 
