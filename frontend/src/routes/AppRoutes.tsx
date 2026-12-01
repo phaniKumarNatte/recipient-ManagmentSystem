@@ -22,6 +22,7 @@ function AppRoutes() {
           <Route path="/recipients" element={<RecipientListPage />} />
           <Route path="/recipients/new" element={<RecipientFormPage />} />
           <Route path="/recipients/:id" element={<RecipientDetailsPage />} />
+          <Route path="/recipients/:id/edit" element={<RecipientFormPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

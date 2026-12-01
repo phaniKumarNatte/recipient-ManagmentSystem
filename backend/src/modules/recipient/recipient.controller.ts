@@ -131,6 +131,89 @@ export async function getRecipientById(req: Request, res: Response, next: NextFu
   }
 }
 
+const updateRecipientSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100),
+    email: z.string().trim().toLowerCase().email(),
+    // An empty string means "remove the phone number".
+    phone: z.union([z.literal(''), z.string().trim().regex(PHONE_PATTERN, 'Invalid phone number')]),
+    tags: z.array(z.string().trim().min(1).max(30)).max(10),
+  })
+  .partial()
+  .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to update' });
+
+/** PATCH /api/recipients/:id (Step 147) — partial update. */
+export async function updateRecipient(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    // 1. Validation: id + body (inline, again — notice the duplication with create)
+    const id = req.params.id ?? '';
+    if (!isValidObjectId(id)) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid recipient id' },
+      });
+      return;
+    }
+    const parsed = updateRecipientSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid input',
+          details: parsed.error.flatten().fieldErrors,
+        },
+      });
+      return;
+    }
+    const { phone, tags, ...rest } = parsed.data;
+
+    // 2. Business rule: the new email must not belong to ANOTHER recipient
+    if (rest.email) {
+      const existing = await RecipientModel.findOne({ email: rest.email, _id: { $ne: id } });
+      if (existing) {
+        res.status(409).json({
+          success: false,
+          error: { code: 'DUPLICATE_EMAIL', message: 'A recipient with this email already exists' },
+        });
+        return;
+      }
+    }
+
+    // 3. Build the MongoDB update: $set changed fields, $unset the phone when it was cleared
+    const set: Record<string, unknown> = { ...rest };
+    if (tags) set.tags = [...new Set(tags.map((tag) => tag.toLowerCase()))];
+    if (phone) set.phone = phone;
+    const update: Record<string, unknown> = { $set: set };
+    if (phone === '') update.$unset = { phone: 1 };
+
+    // 4. Database write (soft-deleted recipients can't be edited)
+    const recipient = await RecipientModel.findOneAndUpdate({ _id: id, isDeleted: false }, update, {
+      new: true,
+      runValidators: true,
+    });
+    if (!recipient) {
+      res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Recipient not found' },
+      });
+      return;
+    }
+
+    // 5. HTTP response
+    res.status(200).json({ success: true, data: recipient.toJSON() });
+  } catch (error: unknown) {
+    if (isDuplicateKeyError(error)) {
+      res.status(409).json({
+        success: false,
+        error: { code: 'DUPLICATE_EMAIL', message: 'A recipient with this email already exists' },
+      });
+      return;
+    }
+    next(error);
+  }
+}
+
 /** GET /api/recipients/tags (Step 140) — every tag in use, for the filter dropdown. */
 export async function getRecipientTags(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

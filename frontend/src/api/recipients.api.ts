@@ -4,6 +4,7 @@ import type {
   CreateRecipientInput,
   Recipient,
   RecipientListQuery,
+  UpdateRecipientInput,
 } from '../types/recipient.types';
 
 /** Removes empty values so the URL stays clean: ?page=1&limit=10 instead of ?search=&tag= */
@@ -50,5 +51,14 @@ export async function getRecipientTags(): Promise<string[]> {
 /** POST /recipients (Step 108) */
 export async function createRecipient(input: CreateRecipientInput): Promise<Recipient> {
   const response = await apiClient.post<ApiSuccess<Recipient>>('/recipients', input);
+  return response.data.data;
+}
+
+/** PATCH /recipients/:id — send only the changed fields (Step 149). */
+export async function updateRecipient(id: string, changes: UpdateRecipientInput): Promise<Recipient> {
+  const response = await apiClient.patch<ApiSuccess<Recipient>>(
+    `/recipients/${encodeURIComponent(id)}`,
+    changes,
+  );
   return response.data.data;
 }

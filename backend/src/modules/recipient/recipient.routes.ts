@@ -5,6 +5,7 @@ import {
   getRecipientById,
   getRecipientTags,
   listRecipients,
+  updateRecipient,
 } from './recipient.controller';
 
 export const recipientRoutes = Router();
@@ -17,3 +18,4 @@ recipientRoutes.get('/', listRecipients);
 recipientRoutes.get('/tags', getRecipientTags);
 recipientRoutes.get('/:id', getRecipientById);
 recipientRoutes.post('/', createRecipient);
+recipientRoutes.patch('/:id', updateRecipient);

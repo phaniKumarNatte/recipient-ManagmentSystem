@@ -7,7 +7,7 @@ import { createRecipient } from '../api/recipients.api';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { makeApiError } from '../test/axiosError';
 
-vi.mock('../api/recipients.api', () => ({ createRecipient: vi.fn() }));
+vi.mock('../api/recipients.api', () => ({ createRecipient: vi.fn(), getRecipient: vi.fn() }));
 const mockedCreate = vi.mocked(createRecipient);
 
 function renderPage() {
