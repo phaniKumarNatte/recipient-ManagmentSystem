@@ -32,6 +32,15 @@ export async function listRecipients(
   return response.data.data;
 }
 
+/** GET /recipients/:id (Step 144) */
+export async function getRecipient(id: string, signal?: AbortSignal): Promise<Recipient> {
+  const response = await apiClient.get<ApiSuccess<Recipient>>(
+    `/recipients/${encodeURIComponent(id)}`,
+    { signal },
+  );
+  return response.data.data;
+}
+
 /** GET /recipients/tags — every tag in use, for the filter dropdown (Step 140). */
 export async function getRecipientTags(): Promise<string[]> {
   const response = await apiClient.get<ApiSuccess<string[]>>('/recipients/tags');

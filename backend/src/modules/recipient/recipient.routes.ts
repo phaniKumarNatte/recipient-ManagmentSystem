@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import { authenticate } from '../../shared/middlewares/auth';
-import { createRecipient, getRecipientTags, listRecipients } from './recipient.controller';
+import {
+  createRecipient,
+  getRecipientById,
+  getRecipientTags,
+  listRecipients,
+} from './recipient.controller';
 
 export const recipientRoutes = Router();
 
@@ -10,4 +15,5 @@ recipientRoutes.use(authenticate);
 recipientRoutes.get('/', listRecipients);
 // Must be registered BEFORE '/:id', otherwise Express would treat "tags" as an id.
 recipientRoutes.get('/tags', getRecipientTags);
+recipientRoutes.get('/:id', getRecipientById);
 recipientRoutes.post('/', createRecipient);

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
 import { RecipientModel } from './recipient.model';
 import { escapeRegex } from '../../shared/utils/escapeRegex';
@@ -95,6 +96,36 @@ export async function listRecipients(req: Request, res: Response, next: NextFunc
         totalPages: Math.ceil(total / limit),
       },
     });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+/** GET /api/recipients/:id (Step 143) */
+export async function getRecipientById(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    // 1. Validation: is this even a valid MongoDB ObjectId?
+    const id = req.params.id ?? '';
+    if (!isValidObjectId(id)) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid recipient id' },
+      });
+      return;
+    }
+
+    // 2. Database read (soft-deleted recipients are treated as not found)
+    const recipient = await RecipientModel.findOne({ _id: id, isDeleted: false });
+    if (!recipient) {
+      res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Recipient not found' },
+      });
+      return;
+    }
+
+    // 3. HTTP response
+    res.status(200).json({ success: true, data: recipient.toJSON() });
   } catch (error: unknown) {
     next(error);
   }
