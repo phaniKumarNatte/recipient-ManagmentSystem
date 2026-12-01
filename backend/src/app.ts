@@ -5,6 +5,7 @@ import { requestLogger } from './shared/middlewares/requestLogger';
 import { errorHandler, notFoundHandler } from './shared/middlewares/errorHandler';
 import { getDatabaseState } from './shared/db/connect';
 import { authRoutes } from './modules/auth';
+import { recipientRoutes } from './modules/recipient';
 
 /**
  * app.ts builds the Express app but does NOT call listen() (Step 38).
@@ -32,6 +33,7 @@ app.get('/api/health', (_req, res) => {
 
 // Feature routes
 app.use('/api/auth', authRoutes);
+app.use('/api/recipients', recipientRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
