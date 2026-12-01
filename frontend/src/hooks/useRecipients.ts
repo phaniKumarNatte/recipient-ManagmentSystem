@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listRecipients } from '../api/recipients.api';
-import { getErrorMessage } from '../api/errors';
+import { getErrorMessage, isCanceledError } from '../api/errors';
 import type { Recipient, RecipientListQuery } from '../types/recipient.types';
 
 export interface UseRecipientsResult {
@@ -13,10 +13,13 @@ export interface UseRecipientsResult {
 }
 
 /**
- * Loads one page of recipients for the given query (Steps 120, 128).
- * The `ignore` flag stops a slow, outdated response from overwriting newer state.
+ * Loads one page of recipients for the given query (Steps 120, 128, 135–136).
+ *
+ * Race conditions: if the user types "an" then "ana", the "an" response might arrive LAST
+ * and overwrite the correct "ana" results. The cleanup aborts the previous request, so only
+ * the newest query can ever update the state.
  */
-export function useRecipients({ page, limit }: RecipientListQuery): UseRecipientsResult {
+export function useRecipients({ page, limit, search }: RecipientListQuery): UseRecipientsResult {
   const [items, setItems] = useState<Recipient[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -25,28 +28,25 @@ export function useRecipients({ page, limit }: RecipientListQuery): UseRecipient
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
-    let ignore = false;
+    const controller = new AbortController();
     setIsLoading(true);
     setError(null);
 
-    listRecipients({ page, limit })
+    listRecipients({ page, limit, search }, controller.signal)
       .then((result) => {
-        if (ignore) return;
         setItems(result.items);
         setTotal(result.total);
         setTotalPages(result.totalPages);
+        setIsLoading(false);
       })
       .catch((err: unknown) => {
-        if (!ignore) setError(getErrorMessage(err));
-      })
-      .finally(() => {
-        if (!ignore) setIsLoading(false);
+        if (isCanceledError(err)) return; // a newer request replaced this one
+        setError(getErrorMessage(err));
+        setIsLoading(false);
       });
 
-    return () => {
-      ignore = true;
-    };
-  }, [page, limit, reloadCount]);
+    return () => controller.abort();
+  }, [page, limit, search, reloadCount]);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
 

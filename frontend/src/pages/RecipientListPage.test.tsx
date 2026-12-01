@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RecipientListPage from './RecipientListPage';
 import { listRecipients } from '../api/recipients.api';
@@ -52,16 +52,76 @@ describe('RecipientListPage', () => {
     renderWithProviders(<RecipientListPage />, { route: '/recipients?page=2' });
 
     await screen.findByRole('link', { name: 'Ana Ruiz' });
-    expect(mockedList).toHaveBeenLastCalledWith({ page: 2, limit: 10 });
+    expect(mockedList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 2, limit: 10 }),
+      expect.any(AbortSignal),
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(mockedList).toHaveBeenLastCalledWith({ page: 3, limit: 10 });
+    expect(mockedList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 3 }),
+      expect.any(AbortSignal),
+    );
   });
 
   it('treats an invalid ?page value as page 1', async () => {
     mockedList.mockResolvedValue(pageOf(mockRecipients));
     renderWithProviders(<RecipientListPage />, { route: '/recipients?page=abc' });
     await screen.findByRole('link', { name: 'Ana Ruiz' });
-    expect(mockedList).toHaveBeenLastCalledWith({ page: 1, limit: 10 });
+    expect(mockedList).toHaveBeenLastCalledWith(
+      expect.objectContaining({ page: 1 }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  describe('search', () => {
+    it('searches once, after typing stops, and resets to page 1', async () => {
+      mockedList.mockResolvedValue(pageOf(mockRecipients, 1, 25, 3));
+      renderWithProviders(<RecipientListPage />, { route: '/recipients?page=3' });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+      const callsBeforeTyping = mockedList.mock.calls.length;
+
+      await userEvent.type(screen.getByLabelText('Search recipients'), 'ana');
+
+      await waitFor(() =>
+        expect(mockedList).toHaveBeenLastCalledWith(
+          { page: 1, limit: 10, search: 'ana' },
+          expect.any(AbortSignal),
+        ),
+      );
+      // One request for "ana" — not one per keystroke ("a", "an", "ana").
+      expect(mockedList.mock.calls.length - callsBeforeTyping).toBe(1);
+    });
+
+    it('reads the search from the URL on first load', async () => {
+      mockedList.mockResolvedValue(pageOf(mockRecipients));
+      renderWithProviders(<RecipientListPage />, { route: '/recipients?search=bo' });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+      expect(screen.getByLabelText('Search recipients')).toHaveValue('bo');
+      expect(mockedList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ search: 'bo' }),
+        expect.any(AbortSignal),
+      );
+    });
+
+    it('aborts the previous request when a new one starts', async () => {
+      const signals: AbortSignal[] = [];
+      mockedList.mockImplementation((_query, signal) => {
+        if (signal) signals.push(signal);
+        return Promise.resolve(pageOf(mockRecipients));
+      });
+      renderWithProviders(<RecipientListPage />, { route: '/recipients' });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+
+      await userEvent.type(screen.getByLabelText('Search recipients'), 'bo');
+      await waitFor(() => expect(signals.length).toBeGreaterThanOrEqual(2));
+      expect(signals[0]?.aborted).toBe(true);
+    });
+
+    it('shows a "no matching recipients" message for an empty search result', async () => {
+      mockedList.mockResolvedValue(pageOf([]));
+      renderWithProviders(<RecipientListPage />, { route: '/recipients?search=zzz' });
+      expect(await screen.findByRole('heading', { name: 'No matching recipients' })).toBeInTheDocument();
+    });
   });
 });

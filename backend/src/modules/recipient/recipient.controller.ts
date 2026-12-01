@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { RecipientModel } from './recipient.model';
+import { escapeRegex } from '../../shared/utils/escapeRegex';
 
 /*
  * ============================================================================
@@ -28,6 +29,7 @@ function isDuplicateKeyError(error: unknown): boolean {
 const listQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
+  search: z.string().trim().max(100).optional(),
 });
 
 /** GET /api/recipients (Steps 118, 124–125) — paginated, newest first, soft-deleted excluded. */
@@ -46,10 +48,14 @@ export async function listRecipients(req: Request, res: Response, next: NextFunc
       });
       return;
     }
-    const { page, limit } = parsed.data;
+    const { page, limit, search } = parsed.data;
 
-    // 2. Query building
-    const filter = { isDeleted: false };
+    // 2. Query building (search: case-insensitive "contains" on name OR email)
+    const filter: Record<string, unknown> = { isDeleted: false };
+    if (search) {
+      const pattern = new RegExp(escapeRegex(search), 'i');
+      filter.$or = [{ name: pattern }, { email: pattern }];
+    }
 
     // 3. Pagination math + two database queries in parallel
     const skip = (page - 1) * limit;

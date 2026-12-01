@@ -24,4 +24,5 @@ export type UpdateRecipientInput = Partial<CreateRecipientInput>;
 export interface RecipientListQuery {
   page: number;
   limit: number;
+  search?: string;
 }

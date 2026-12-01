@@ -6,10 +6,28 @@ import type {
   RecipientListQuery,
 } from '../types/recipient.types';
 
-/** GET /recipients?page=&limit= (Steps 120, 128) */
-export async function listRecipients(query: RecipientListQuery): Promise<Paginated<Recipient>> {
+/** Removes empty values so the URL stays clean: ?page=1&limit=10 instead of ?search=&tag= */
+function cleanParams(query: object): Record<string, string | number> {
+  const params: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (typeof value === 'number' || (typeof value === 'string' && value !== '')) {
+      params[key] = value;
+    }
+  }
+  return params;
+}
+
+/**
+ * GET /recipients (Steps 120, 128, 135).
+ * `signal` lets the caller cancel an outdated request (Step 136).
+ */
+export async function listRecipients(
+  query: RecipientListQuery,
+  signal?: AbortSignal,
+): Promise<Paginated<Recipient>> {
   const response = await apiClient.get<ApiSuccess<Paginated<Recipient>>>('/recipients', {
-    params: query,
+    params: cleanParams(query),
+    signal,
   });
   return response.data.data;
 }
