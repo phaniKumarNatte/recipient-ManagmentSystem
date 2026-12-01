@@ -25,6 +25,22 @@ function isDuplicateKeyError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
 }
 
+/** GET /api/recipients (Step 118) — newest first, soft-deleted recipients excluded. */
+export async function listRecipients(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const recipients = await RecipientModel.find({ isDeleted: false })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(100); // temporary cap until pagination (Phase 15)
+
+    res.status(200).json({
+      success: true,
+      data: { items: recipients.map((recipient) => recipient.toJSON()) },
+    });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
 /** POST /api/recipients (Steps 104–105) */
 export async function createRecipient(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

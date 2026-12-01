@@ -14,3 +14,12 @@ export interface ApiErrorBody {
 }
 
 export type ApiResponse<T> = ApiSuccess<T> | ApiErrorBody;
+
+/** One page of a list (Step 119). */
+export interface Paginated<T> {
+  items: T[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
