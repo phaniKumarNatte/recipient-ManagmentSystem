@@ -3,12 +3,16 @@ import { Link, useSearchParams } from 'react-router-dom';
 import RecipientListContent from '../components/recipients/RecipientListContent';
 import { recipientColumns } from '../components/recipients/recipientColumns';
 import SearchInput from '../components/recipients/SearchInput';
+import RecipientFilters from '../components/recipients/RecipientFilters';
 import Pagination from '../components/ui/Pagination';
 import { useRecipients } from '../hooks/useRecipients';
 import { useDebounce } from '../hooks/useDebounce';
+import { getRecipientTags } from '../api/recipients.api';
+import type { RecipientFilterValues } from '../types/recipient.types';
 
 export const RECIPIENTS_PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
+const FILTER_KEYS = ['search', 'tag', 'createdFrom', 'createdTo'] as const;
 
 const newRecipientLinkClass =
   'inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700';
@@ -20,25 +24,30 @@ function parsePage(value: string | null): number {
 }
 
 /**
- * Recipient list page (Phases 13–16).
- * The URL is the single source of truth for page and search, so links can be shared
- * and the browser's back button works.
+ * Recipient list page (Phases 13–17).
+ * The URL is the single source of truth for page, search and filters (Step 141),
+ * so a filtered view can be bookmarked or shared, and the back button works.
  */
 function RecipientListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const page = parsePage(searchParams.get('page'));
   const search = searchParams.get('search') ?? '';
+  const filters: RecipientFilterValues = {
+    tag: searchParams.get('tag') ?? '',
+    createdFrom: searchParams.get('createdFrom') ?? '',
+    createdTo: searchParams.get('createdTo') ?? '',
+  };
 
-  // What the user is typing right now (changes on every keystroke)…
+  // --- Search: typed text vs. debounced value (Phase 16) -------------------------------
   const [searchText, setSearchText] = useState(search);
-  // …and the value we actually search for (changes 400 ms after typing stops).
   const debouncedSearch = useDebounce(searchText.trim(), SEARCH_DEBOUNCE_MS);
-  const lastAppliedSearch = useRef(debouncedSearch);
+  const previousDebouncedSearch = useRef(debouncedSearch);
 
-  // Push the debounced search into the URL, and go back to page 1 (Step 135).
+  // Only act when the DEBOUNCED value really changes. (The effect can also re-run because
+  // setSearchParams changes identity when the URL changes — that must not re-apply an old search.)
   useEffect(() => {
-    if (debouncedSearch === lastAppliedSearch.current) return;
-    lastAppliedSearch.current = debouncedSearch;
+    if (debouncedSearch === previousDebouncedSearch.current) return;
+    previousDebouncedSearch.current = debouncedSearch;
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
@@ -51,12 +60,37 @@ function RecipientListPage() {
     );
   }, [debouncedSearch, setSearchParams]);
 
+  // --- Tag options for the filter dropdown (Step 140) -----------------------------------
+  const [tagOptions, setTagOptions] = useState<string[]>([]);
+  useEffect(() => {
+    let ignore = false;
+    getRecipientTags()
+      .then((tags) => {
+        if (!ignore) setTagOptions(tags);
+      })
+      .catch(() => {
+        // The dropdown simply stays empty; the list itself still works.
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // --- Data -----------------------------------------------------------------------------
+  const dateRangeInvalid =
+    filters.createdFrom !== '' && filters.createdTo !== '' && filters.createdFrom > filters.createdTo;
+
   const { items, total, totalPages, isLoading, error, reload } = useRecipients({
     page,
     limit: RECIPIENTS_PAGE_SIZE,
     search,
+    tag: filters.tag,
+    // Don't send an impossible range: the form already shows the problem.
+    createdFrom: dateRangeInvalid ? '' : filters.createdFrom,
+    createdTo: dateRangeInvalid ? '' : filters.createdTo,
   });
 
+  // --- URL updates ----------------------------------------------------------------------
   function goToPage(nextPage: number) {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -65,7 +99,29 @@ function RecipientListPage() {
     });
   }
 
-  const isFiltered = search !== '';
+  function changeFilters(changes: Partial<RecipientFilterValues>) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      next.delete('page'); // new filters → back to the first page
+      return next;
+    });
+  }
+
+  function clearFilters() {
+    setSearchText('');
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      for (const key of FILTER_KEYS) next.delete(key);
+      next.delete('page');
+      return next;
+    });
+  }
+
+  const isFiltered = FILTER_KEYS.some((key) => searchParams.get(key));
 
   return (
     <div>
@@ -83,8 +139,15 @@ function RecipientListPage() {
         </Link>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <SearchInput value={searchText} onChange={setSearchText} />
+        <RecipientFilters
+          values={filters}
+          tagOptions={tagOptions}
+          onChange={changeFilters}
+          onClear={clearFilters}
+          canClear={isFiltered || searchText !== ''}
+        />
       </div>
 
       <div className="mt-4 space-y-4">
@@ -97,7 +160,7 @@ function RecipientListPage() {
           emptyTitle={isFiltered ? 'No matching recipients' : 'No recipients yet'}
           emptyDescription={
             isFiltered
-              ? 'Try a different name or email.'
+              ? 'Try a different search or clear the filters.'
               : 'Create your first recipient to get started.'
           }
           emptyAction={

@@ -2,14 +2,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RecipientListPage from './RecipientListPage';
-import { listRecipients } from '../api/recipients.api';
+import { getRecipientTags, listRecipients } from '../api/recipients.api';
 import { mockRecipients } from '../mocks/recipients.mock';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { makeApiError } from '../test/axiosError';
 import type { Paginated } from '../types/api.types';
 import type { Recipient } from '../types/recipient.types';
 
-vi.mock('../api/recipients.api', () => ({ listRecipients: vi.fn(), createRecipient: vi.fn() }));
+vi.mock('../api/recipients.api', () => ({
+  listRecipients: vi.fn(),
+  createRecipient: vi.fn(),
+  getRecipientTags: vi.fn(),
+}));
 const mockedList = vi.mocked(listRecipients);
 
 function pageOf(items: Recipient[], page = 1, total = items.length, totalPages = 1): Paginated<Recipient> {
@@ -19,6 +23,7 @@ function pageOf(items: Recipient[], page = 1, total = items.length, totalPages =
 describe('RecipientListPage', () => {
   beforeEach(() => {
     mockedList.mockReset();
+    vi.mocked(getRecipientTags).mockResolvedValue(['newsletter', 'vip']);
   });
 
   it('shows a loading state, then the recipients from the API', async () => {
@@ -85,7 +90,7 @@ describe('RecipientListPage', () => {
 
       await waitFor(() =>
         expect(mockedList).toHaveBeenLastCalledWith(
-          { page: 1, limit: 10, search: 'ana' },
+          expect.objectContaining({ page: 1, limit: 10, search: 'ana' }),
           expect.any(AbortSignal),
         ),
       );
@@ -122,6 +127,61 @@ describe('RecipientListPage', () => {
       mockedList.mockResolvedValue(pageOf([]));
       renderWithProviders(<RecipientListPage />, { route: '/recipients?search=zzz' });
       expect(await screen.findByRole('heading', { name: 'No matching recipients' })).toBeInTheDocument();
+    });
+  });
+
+  describe('filters', () => {
+    it('loads the tag options and filters by tag, resetting to page 1', async () => {
+      mockedList.mockResolvedValue(pageOf(mockRecipients, 2, 25, 3));
+      renderWithProviders(<RecipientListPage />, { route: '/recipients?page=2' });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+
+      await userEvent.selectOptions(await screen.findByLabelText('Tag'), 'vip');
+
+      expect(mockedList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 1, tag: 'vip' }),
+        expect.any(AbortSignal),
+      );
+    });
+
+    it('reads every filter from the URL on first load', async () => {
+      mockedList.mockResolvedValue(pageOf(mockRecipients));
+      renderWithProviders(<RecipientListPage />, {
+        route: '/recipients?tag=vip&createdFrom=2026-01-01&createdTo=2026-01-31',
+      });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+      expect(mockedList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ tag: 'vip', createdFrom: '2026-01-01', createdTo: '2026-01-31' }),
+        expect.any(AbortSignal),
+      );
+      expect(screen.getByLabelText('Created from')).toHaveValue('2026-01-01');
+    });
+
+    it('shows an error and does not send an impossible date range', async () => {
+      mockedList.mockResolvedValue(pageOf(mockRecipients));
+      renderWithProviders(<RecipientListPage />, {
+        route: '/recipients?createdFrom=2026-02-01&createdTo=2026-01-01',
+      });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+      expect(screen.getByRole('alert')).toHaveTextContent(/must be on or before/i);
+      expect(mockedList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ createdFrom: '', createdTo: '' }),
+        expect.any(AbortSignal),
+      );
+    });
+
+    it('clears the search and all filters', async () => {
+      mockedList.mockResolvedValue(pageOf(mockRecipients));
+      renderWithProviders(<RecipientListPage />, { route: '/recipients?search=ana&tag=vip&page=2' });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+      expect(screen.getByLabelText('Search recipients')).toHaveValue('');
+      expect(mockedList).toHaveBeenLastCalledWith(
+        { page: 1, limit: 10, search: '', tag: '', createdFrom: '', createdTo: '' },
+        expect.any(AbortSignal),
+      );
     });
   });
 });

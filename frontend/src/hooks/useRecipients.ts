@@ -13,13 +13,20 @@ export interface UseRecipientsResult {
 }
 
 /**
- * Loads one page of recipients for the given query (Steps 120, 128, 135–136).
+ * Loads one page of recipients for the given query (Steps 120, 128, 135–136, 141).
  *
  * Race conditions: if the user types "an" then "ana", the "an" response might arrive LAST
  * and overwrite the correct "ana" results. The cleanup aborts the previous request, so only
  * the newest query can ever update the state.
  */
-export function useRecipients({ page, limit, search }: RecipientListQuery): UseRecipientsResult {
+export function useRecipients({
+  page,
+  limit,
+  search,
+  tag,
+  createdFrom,
+  createdTo,
+}: RecipientListQuery): UseRecipientsResult {
   const [items, setItems] = useState<Recipient[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -32,7 +39,7 @@ export function useRecipients({ page, limit, search }: RecipientListQuery): UseR
     setIsLoading(true);
     setError(null);
 
-    listRecipients({ page, limit, search }, controller.signal)
+    listRecipients({ page, limit, search, tag, createdFrom, createdTo }, controller.signal)
       .then((result) => {
         setItems(result.items);
         setTotal(result.total);
@@ -46,7 +53,7 @@ export function useRecipients({ page, limit, search }: RecipientListQuery): UseR
       });
 
     return () => controller.abort();
-  }, [page, limit, search, reloadCount]);
+  }, [page, limit, search, tag, createdFrom, createdTo, reloadCount]);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
 

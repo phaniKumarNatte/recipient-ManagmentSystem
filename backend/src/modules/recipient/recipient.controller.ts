@@ -26,11 +26,21 @@ function isDuplicateKeyError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
 }
 
-const listQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(10),
-  search: z.string().trim().max(100).optional(),
-});
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+const listQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(10),
+    search: z.string().trim().max(100).optional(),
+    tag: z.string().trim().toLowerCase().max(30).optional(),
+    createdFrom: z.string().regex(DATE_ONLY, 'Use the format YYYY-MM-DD').optional(),
+    createdTo: z.string().regex(DATE_ONLY, 'Use the format YYYY-MM-DD').optional(),
+  })
+  .refine((query) => !query.createdFrom || !query.createdTo || query.createdFrom <= query.createdTo, {
+    message: 'createdFrom must be on or before createdTo',
+    path: ['createdFrom'],
+  });
 
 /** GET /api/recipients (Steps 118, 124–125) — paginated, newest first, soft-deleted excluded. */
 export async function listRecipients(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -48,13 +58,23 @@ export async function listRecipients(req: Request, res: Response, next: NextFunc
       });
       return;
     }
-    const { page, limit, search } = parsed.data;
+    const { page, limit, search, tag, createdFrom, createdTo } = parsed.data;
 
     // 2. Query building (search: case-insensitive "contains" on name OR email)
     const filter: Record<string, unknown> = { isDeleted: false };
     if (search) {
       const pattern = new RegExp(escapeRegex(search), 'i');
       filter.$or = [{ name: pattern }, { email: pattern }];
+    }
+    // Filtering (Step 139): exact tag match, and a created-at date range (both ends inclusive)
+    if (tag) {
+      filter.tags = tag;
+    }
+    if (createdFrom || createdTo) {
+      const range: Record<string, Date> = {};
+      if (createdFrom) range.$gte = new Date(`${createdFrom}T00:00:00.000Z`);
+      if (createdTo) range.$lte = new Date(`${createdTo}T23:59:59.999Z`);
+      filter.createdAt = range;
     }
 
     // 3. Pagination math + two database queries in parallel
@@ -75,6 +95,17 @@ export async function listRecipients(req: Request, res: Response, next: NextFunc
         totalPages: Math.ceil(total / limit),
       },
     });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
+/** GET /api/recipients/tags (Step 140) — every tag in use, for the filter dropdown. */
+export async function getRecipientTags(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const tags = await RecipientModel.distinct('tags', { isDeleted: false });
+    const sorted = (tags as string[]).sort((a, b) => a.localeCompare(b));
+    res.status(200).json({ success: true, data: sorted });
   } catch (error: unknown) {
     next(error);
   }

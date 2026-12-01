@@ -32,6 +32,12 @@ export async function listRecipients(
   return response.data.data;
 }
 
+/** GET /recipients/tags — every tag in use, for the filter dropdown (Step 140). */
+export async function getRecipientTags(): Promise<string[]> {
+  const response = await apiClient.get<ApiSuccess<string[]>>('/recipients/tags');
+  return response.data.data;
+}
+
 /** POST /recipients (Step 108) */
 export async function createRecipient(input: CreateRecipientInput): Promise<Recipient> {
   const response = await apiClient.post<ApiSuccess<Recipient>>('/recipients', input);
