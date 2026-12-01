@@ -1,24 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AxiosError, AxiosHeaders } from 'axios';
-import LoginPage from './LoginPage';
-import { login } from '../api/auth.api';
+import AppRoutes from '../routes/AppRoutes';
+import { getMe, login } from '../api/auth.api';
+import { renderWithProviders } from '../test/renderWithProviders';
 
 // Replace the real API module with a mock: tests never make HTTP requests.
-vi.mock('../api/auth.api', () => ({ login: vi.fn() }));
+vi.mock('../api/auth.api', () => ({ login: vi.fn(), getMe: vi.fn() }));
 const mockedLogin = vi.mocked(login);
+const mockedGetMe = vi.mocked(getMe);
+
+const adminUser = { id: 'u1', name: 'Admin User', email: 'admin@example.com', role: 'admin' } as const;
 
 function renderLoginPage() {
-  render(
-    <MemoryRouter initialEntries={['/login']}>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<h1>Dashboard</h1>} />
-      </Routes>
-    </MemoryRouter>,
-  );
+  renderWithProviders(<AppRoutes />, { route: '/login' });
   return {
     email: screen.getByLabelText('Email'),
     password: screen.getByLabelText('Password'),
@@ -34,6 +30,7 @@ async function fillValidCredentials(email: HTMLElement, password: HTMLElement) {
 describe('LoginPage', () => {
   beforeEach(() => {
     mockedLogin.mockReset();
+    mockedGetMe.mockReset();
     localStorage.clear();
   });
 
@@ -82,16 +79,13 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('button', { name: /signing in/i })).toBeDisabled();
   });
 
-  it('stores the token and redirects to the dashboard on success', async () => {
-    mockedLogin.mockResolvedValue({
-      token: 'jwt-token',
-      user: { id: 'u1', name: 'Admin User', email: 'admin@example.com', role: 'admin' },
-    });
+  it('stores the token and shows the dashboard on success', async () => {
+    mockedLogin.mockResolvedValue({ token: 'jwt-token', user: adminUser });
     const { email, password, submit } = renderLoginPage();
     await fillValidCredentials(email, password);
     await userEvent.click(submit);
 
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /dashboard/i })).toBeInTheDocument();
     expect(mockedLogin).toHaveBeenCalledWith({ email: 'admin@example.com', password: 'Admin@12345' });
     expect(localStorage.getItem('rms_token')).toBe('jwt-token');
   });
@@ -104,7 +98,10 @@ describe('LoginPage', () => {
         statusText: 'Unauthorized',
         headers: {},
         config,
-        data: { success: false, error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } },
+        data: {
+          success: false,
+          error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' },
+        },
       }),
     );
     const { email, password, submit } = renderLoginPage();

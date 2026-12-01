@@ -1,14 +1,15 @@
-import { useNavigate } from 'react-router-dom';
 import AuthLayout from '../layouts/AuthLayout';
 import LoginForm from '../components/auth/LoginForm';
 import { useLoginForm } from '../hooks/useLoginForm';
+import { useAuth } from '../hooks/useAuth';
 
-/** Login page: composes the layout, the hook (logic) and the form (markup). */
+/**
+ * Login page: composes the layout, the hook (logic) and the form (markup).
+ * No navigate() here: once the user is authenticated, PublicOnlyRoute redirects (Step 79).
+ */
 function LoginPage() {
-  const navigate = useNavigate();
-  const form = useLoginForm({
-    onSuccess: () => navigate('/', { replace: true }),
-  });
+  const { login } = useAuth();
+  const form = useLoginForm({ submit: login });
 
   return (
     <AuthLayout>

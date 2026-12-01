@@ -24,3 +24,39 @@ export function setStoredToken(token: string): void {
 export function clearStoredToken(): void {
   localStorage.removeItem(TOKEN_STORAGE_KEY);
 }
+
+// ---------------------------------------------------------------------------
+// Request interceptor (Step 76): attach the token to every request automatically.
+// ---------------------------------------------------------------------------
+apiClient.interceptors.request.use((requestConfig) => {
+  const token = getStoredToken();
+  if (token) {
+    requestConfig.headers.Authorization = `Bearer ${token}`;
+  }
+  return requestConfig;
+});
+
+// ---------------------------------------------------------------------------
+// Response interceptor (Step 77): a 401 means our session is over.
+// AuthProvider registers what to do (log out) — this file doesn't know about React.
+// ---------------------------------------------------------------------------
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      // A failed login is a normal "wrong password" — not an expired session.
+      const isLoginRequest = error.config?.url?.includes('/auth/login') ?? false;
+      if (!isLoginRequest) {
+        unauthorizedHandler?.();
+      }
+    }
+    return Promise.reject(error);
+  },
+);

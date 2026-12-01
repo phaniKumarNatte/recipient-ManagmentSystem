@@ -63,3 +63,31 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
     next(error);
   }
 }
+
+/**
+ * GET /api/auth/me (Step 71) — the first protected route.
+ * The authenticate middleware has already verified the token and set req.user.
+ */
+export async function me(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const user = req.user ? await UserModel.findById(req.user.id) : null;
+    if (!user) {
+      // The token is valid but the user was deleted.
+      res.status(401).json({
+        success: false,
+        error: { code: 'UNAUTHORIZED', message: 'User no longer exists' },
+      });
+      return;
+    }
+
+    const publicUser: PublicUser = {
+      id: user.id as string,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
+    res.status(200).json({ success: true, data: { user: publicUser } });
+  } catch (error: unknown) {
+    next(error);
+  }
+}

@@ -2,14 +2,11 @@ import { useState } from 'react';
 import { useForm, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormValues } from '../validation/auth.schema';
-import { login } from '../api/auth.api';
-import { setStoredToken } from '../api/client';
 import { getErrorMessage } from '../api/errors';
-import type { AuthUser } from '../types/auth.types';
 
 export interface UseLoginFormOptions {
-  /** Called after a successful login, e.g. to navigate to the dashboard. */
-  onSuccess?: (user: AuthUser) => void;
+  /** What to do with valid credentials. LoginPage passes `login` from useAuth(). */
+  submit: (values: LoginFormValues) => Promise<void>;
 }
 
 export interface UseLoginFormResult {
@@ -23,8 +20,9 @@ export interface UseLoginFormResult {
 /**
  * All login form LOGIC lives here (Step 32): validation, submit, loading and error state.
  * SOLID (SRP): the hook owns behavior; LoginForm owns markup; LoginPage composes them.
+ * SOLID (DIP, Step 83): the hook receives `submit` instead of importing the API or storage itself.
  */
-export function useLoginForm({ onSuccess }: UseLoginFormOptions = {}): UseLoginFormResult {
+export function useLoginForm({ submit }: UseLoginFormOptions): UseLoginFormResult {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
@@ -40,10 +38,7 @@ export function useLoginForm({ onSuccess }: UseLoginFormOptions = {}): UseLoginF
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
     try {
-      const result = await login(values);
-      // Temporary storage until AuthContext owns the session (Phase 8).
-      setStoredToken(result.token);
-      onSuccess?.(result.user);
+      await submit(values);
     } catch (error: unknown) {
       setSubmitError(getErrorMessage(error));
     }
