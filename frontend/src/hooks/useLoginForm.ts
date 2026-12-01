@@ -2,15 +2,21 @@ import { useState } from 'react';
 import { useForm, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormValues } from '../validation/auth.schema';
-import { fakeLogin } from '../mocks/auth.mock';
+import { login } from '../api/auth.api';
+import { setStoredToken } from '../api/client';
+import { getErrorMessage } from '../api/errors';
 import type { AuthUser } from '../types/auth.types';
+
+export interface UseLoginFormOptions {
+  /** Called after a successful login, e.g. to navigate to the dashboard. */
+  onSuccess?: (user: AuthUser) => void;
+}
 
 export interface UseLoginFormResult {
   register: UseFormRegister<LoginFormValues>;
   errors: FieldErrors<LoginFormValues>;
   isSubmitting: boolean;
   submitError: string | null;
-  loggedInUser: AuthUser | null;
   onSubmit: () => Promise<void>;
 }
 
@@ -18,9 +24,8 @@ export interface UseLoginFormResult {
  * All login form LOGIC lives here (Step 32): validation, submit, loading and error state.
  * SOLID (SRP): the hook owns behavior; LoginForm owns markup; LoginPage composes them.
  */
-export function useLoginForm(): UseLoginFormResult {
+export function useLoginForm({ onSuccess }: UseLoginFormOptions = {}): UseLoginFormResult {
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [loggedInUser, setLoggedInUser] = useState<AuthUser | null>(null);
 
   const {
     register,
@@ -35,12 +40,14 @@ export function useLoginForm(): UseLoginFormResult {
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
     try {
-      const result = await fakeLogin(values);
-      setLoggedInUser(result.user);
+      const result = await login(values);
+      // Temporary storage until AuthContext owns the session (Phase 8).
+      setStoredToken(result.token);
+      onSuccess?.(result.user);
     } catch (error: unknown) {
-      setSubmitError(error instanceof Error ? error.message : 'Something went wrong');
+      setSubmitError(getErrorMessage(error));
     }
   });
 
-  return { register, errors, isSubmitting, submitError, loggedInUser, onSubmit };
+  return { register, errors, isSubmitting, submitError, onSubmit };
 }

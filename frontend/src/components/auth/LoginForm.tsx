@@ -4,7 +4,7 @@ import Button from '../ui/Button';
 import Alert from '../ui/Alert';
 import type { UseLoginFormResult } from '../../hooks/useLoginForm';
 
-export type LoginFormProps = Omit<UseLoginFormResult, 'loggedInUser'>;
+export type LoginFormProps = UseLoginFormResult;
 
 /** Presentational login form (Step 32): it only renders what the hook gives it. */
 function LoginForm({ register, errors, isSubmitting, submitError, onSubmit }: LoginFormProps) {
