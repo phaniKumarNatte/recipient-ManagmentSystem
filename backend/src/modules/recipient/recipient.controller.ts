@@ -214,6 +214,44 @@ export async function updateRecipient(req: Request, res: Response, next: NextFun
   }
 }
 
+/**
+ * DELETE /api/recipients/:id (Step 152) — SOFT delete.
+ * We keep the document (delivery history still points to it) and just mark it as deleted.
+ */
+export async function deleteRecipient(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    // 1. Validation (the same id check, copied a third time)
+    const id = req.params.id ?? '';
+    if (!isValidObjectId(id)) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Invalid recipient id' },
+      });
+      return;
+    }
+
+    // 2. Database write: only an active recipient can be deleted (deleting twice → 404)
+    const deletedAt = new Date();
+    const recipient = await RecipientModel.findOneAndUpdate(
+      { _id: id, isDeleted: false },
+      { $set: { isDeleted: true, deletedAt } },
+      { new: true },
+    );
+    if (!recipient) {
+      res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Recipient not found' },
+      });
+      return;
+    }
+
+    // 3. HTTP response
+    res.status(200).json({ success: true, data: { id, deletedAt: deletedAt.toISOString() } });
+  } catch (error: unknown) {
+    next(error);
+  }
+}
+
 /** GET /api/recipients/tags (Step 140) — every tag in use, for the filter dropdown. */
 export async function getRecipientTags(_req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

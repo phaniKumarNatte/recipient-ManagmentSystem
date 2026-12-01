@@ -1,14 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import RecipientListContent from '../components/recipients/RecipientListContent';
 import { recipientColumns } from '../components/recipients/recipientColumns';
 import SearchInput from '../components/recipients/SearchInput';
 import RecipientFilters from '../components/recipients/RecipientFilters';
 import Pagination from '../components/ui/Pagination';
+import Button from '../components/ui/Button';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import type { Column } from '../components/ui/Table';
+import { useDeleteRecipient } from '../hooks/useDeleteRecipient';
 import { useRecipients } from '../hooks/useRecipients';
 import { useDebounce } from '../hooks/useDebounce';
 import { getRecipientTags } from '../api/recipients.api';
-import type { RecipientFilterValues } from '../types/recipient.types';
+import type { Recipient, RecipientFilterValues } from '../types/recipient.types';
 
 export const RECIPIENTS_PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 400;
@@ -90,6 +94,46 @@ function RecipientListPage() {
     createdTo: dateRangeInvalid ? '' : filters.createdTo,
   });
 
+  // --- Delete (Steps 153–154) ----------------------------------------------------------
+  const itemCount = items.length;
+  const handleDeleted = useCallback(() => {
+    // Deleting the last row of a page: go back one page instead of showing an empty page.
+    if (itemCount === 1 && page > 1) {
+      setSearchParams((previous) => {
+        const next = new URLSearchParams(previous);
+        next.set('page', String(page - 1));
+        return next;
+      });
+    } else {
+      reload();
+    }
+  }, [itemCount, page, reload, setSearchParams]);
+  const deletion = useDeleteRecipient(handleDeleted);
+  const { requestDelete } = deletion;
+
+  // The table config + one extra column. Table itself doesn't change (OCP, Step 114).
+  const columns = useMemo<Column<Recipient>[]>(
+    () => [
+      ...recipientColumns,
+      {
+        key: 'actions',
+        header: 'Actions',
+        className: 'text-right',
+        render: (recipient) => (
+          <Button
+            variant="ghost"
+            className="text-red-600"
+            aria-label={`Delete ${recipient.name}`}
+            onClick={() => requestDelete(recipient)}
+          >
+            Delete
+          </Button>
+        ),
+      },
+    ],
+    [requestDelete],
+  );
+
   // --- URL updates ----------------------------------------------------------------------
   function goToPage(nextPage: number) {
     setSearchParams((previous) => {
@@ -153,7 +197,7 @@ function RecipientListPage() {
       <div className="mt-4 space-y-4">
         <RecipientListContent
           recipients={items}
-          columns={recipientColumns}
+          columns={columns}
           isLoading={isLoading}
           error={error}
           onRetry={reload}
@@ -173,6 +217,15 @@ function RecipientListPage() {
         />
         <Pagination page={page} totalPages={totalPages} onPageChange={goToPage} />
       </div>
+
+      <ConfirmDialog
+        isOpen={deletion.pending !== null}
+        title="Delete recipient?"
+        message={`${deletion.pending?.name ?? 'This recipient'} will be removed from your lists. Their delivery history is kept.`}
+        isConfirming={deletion.isDeleting}
+        onConfirm={() => void deletion.confirm()}
+        onCancel={deletion.cancel}
+      />
     </div>
   );
 }

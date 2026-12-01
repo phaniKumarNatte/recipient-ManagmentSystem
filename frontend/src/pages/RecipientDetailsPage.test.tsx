@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
 import RecipientDetailsPage from './RecipientDetailsPage';
-import { getRecipient } from '../api/recipients.api';
+import { deleteRecipient, getRecipient } from '../api/recipients.api';
 import { mockRecipients } from '../mocks/recipients.mock';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { makeApiError } from '../test/axiosError';
 
-vi.mock('../api/recipients.api', () => ({ getRecipient: vi.fn() }));
+vi.mock('../api/recipients.api', () => ({ getRecipient: vi.fn(), deleteRecipient: vi.fn() }));
 const mockedGet = vi.mocked(getRecipient);
 const ana = mockRecipients[0]!;
 
@@ -16,6 +16,7 @@ function renderDetails(id = ana.id) {
   renderWithProviders(
     <Routes>
       <Route path="/recipients/:id" element={<RecipientDetailsPage />} />
+      <Route path="/recipients" element={<h1>Recipient list</h1>} />
     </Routes>,
     { route: `/recipients/${id}` },
   );
@@ -24,6 +25,7 @@ function renderDetails(id = ana.id) {
 describe('RecipientDetailsPage', () => {
   beforeEach(() => {
     mockedGet.mockReset();
+    vi.mocked(deleteRecipient).mockReset();
   });
 
   it('loads the recipient for the id in the URL and shows its details', async () => {
@@ -50,5 +52,35 @@ describe('RecipientDetailsPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('heading', { name: 'Ana Ruiz' })).toBeInTheDocument();
+  });
+
+  it('asks for confirmation, soft-deletes and returns to the list', async () => {
+    mockedGet.mockResolvedValue(ana);
+    vi.mocked(deleteRecipient).mockResolvedValue(undefined);
+    renderDetails();
+    await screen.findByRole('heading', { name: 'Ana Ruiz' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete recipient?' });
+    expect(dialog).toHaveTextContent('Ana Ruiz will be removed');
+    expect(vi.mocked(deleteRecipient)).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByRole('heading', { name: 'Recipient list' })).toBeInTheDocument();
+    expect(vi.mocked(deleteRecipient)).toHaveBeenCalledWith('r1');
+    expect(screen.getByText('Recipient Ana Ruiz was deleted.')).toBeInTheDocument();
+  });
+
+  it('closes the dialog without deleting when Cancel is clicked', async () => {
+    mockedGet.mockResolvedValue(ana);
+    renderDetails();
+    await screen.findByRole('heading', { name: 'Ana Ruiz' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(vi.mocked(deleteRecipient)).not.toHaveBeenCalled();
   });
 });

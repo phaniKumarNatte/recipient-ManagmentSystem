@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../shared/middlewares/auth';
 import {
   createRecipient,
+  deleteRecipient,
   getRecipientById,
   getRecipientTags,
   listRecipients,
@@ -19,3 +20,4 @@ recipientRoutes.get('/tags', getRecipientTags);
 recipientRoutes.get('/:id', getRecipientById);
 recipientRoutes.post('/', createRecipient);
 recipientRoutes.patch('/:id', updateRecipient);
+recipientRoutes.delete('/:id', deleteRecipient);

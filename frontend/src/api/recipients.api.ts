@@ -54,6 +54,11 @@ export async function createRecipient(input: CreateRecipientInput): Promise<Reci
   return response.data.data;
 }
 
+/** DELETE /recipients/:id — soft delete (Step 153). */
+export async function deleteRecipient(id: string): Promise<void> {
+  await apiClient.delete(`/recipients/${encodeURIComponent(id)}`);
+}
+
 /** PATCH /recipients/:id — send only the changed fields (Step 149). */
 export async function updateRecipient(id: string, changes: UpdateRecipientInput): Promise<Recipient> {
   const response = await apiClient.patch<ApiSuccess<Recipient>>(

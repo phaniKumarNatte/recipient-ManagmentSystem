@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useRecipient } from '../hooks/useRecipient';
 import Spinner from '../components/ui/Spinner';
 import Alert from '../components/ui/Alert';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { useDeleteRecipient } from '../hooks/useDeleteRecipient';
 
 const backLinkClass = 'text-sm font-medium text-indigo-700 hover:underline';
 
@@ -22,6 +24,8 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
 function RecipientDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const { recipient, isLoading, notFound, error, reload } = useRecipient(id);
+  const navigate = useNavigate();
+  const deletion = useDeleteRecipient(() => navigate('/recipients'));
 
   if (isLoading) {
     return (
@@ -74,6 +78,9 @@ function RecipientDetailsPage() {
           >
             Edit
           </Link>
+          <Button variant="danger" onClick={() => deletion.requestDelete(recipient)}>
+            Delete
+          </Button>
         </div>
       </div>
 
@@ -96,6 +103,15 @@ function RecipientDetailsPage() {
         <DetailRow label="Created">{new Date(recipient.createdAt).toLocaleString()}</DetailRow>
         <DetailRow label="Last updated">{new Date(recipient.updatedAt).toLocaleString()}</DetailRow>
       </dl>
+
+      <ConfirmDialog
+        isOpen={deletion.pending !== null}
+        title="Delete recipient?"
+        message={`${recipient.name} will be removed from your lists. Their delivery history is kept.`}
+        isConfirming={deletion.isDeleting}
+        onConfirm={() => void deletion.confirm()}
+        onCancel={deletion.cancel}
+      />
     </div>
   );
 }

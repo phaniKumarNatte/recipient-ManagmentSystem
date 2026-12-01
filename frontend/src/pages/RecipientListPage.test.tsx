@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RecipientListPage from './RecipientListPage';
-import { getRecipientTags, listRecipients } from '../api/recipients.api';
+import { deleteRecipient, getRecipientTags, listRecipients } from '../api/recipients.api';
 import { mockRecipients } from '../mocks/recipients.mock';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { makeApiError } from '../test/axiosError';
@@ -13,6 +13,7 @@ vi.mock('../api/recipients.api', () => ({
   listRecipients: vi.fn(),
   createRecipient: vi.fn(),
   getRecipientTags: vi.fn(),
+  deleteRecipient: vi.fn(),
 }));
 const mockedList = vi.mocked(listRecipients);
 
@@ -23,6 +24,7 @@ function pageOf(items: Recipient[], page = 1, total = items.length, totalPages =
 describe('RecipientListPage', () => {
   beforeEach(() => {
     mockedList.mockReset();
+    vi.mocked(deleteRecipient).mockReset();
     vi.mocked(getRecipientTags).mockResolvedValue(['newsletter', 'vip']);
   });
 
@@ -181,6 +183,43 @@ describe('RecipientListPage', () => {
       expect(mockedList).toHaveBeenLastCalledWith(
         { page: 1, limit: 10, search: '', tag: '', createdFrom: '', createdTo: '' },
         expect.any(AbortSignal),
+      );
+    });
+  });
+
+  describe('delete', () => {
+    it('deletes a row after confirmation and reloads the list', async () => {
+      mockedList.mockResolvedValue(pageOf(mockRecipients));
+      vi.mocked(deleteRecipient).mockResolvedValue(undefined);
+      renderWithProviders(<RecipientListPage />, { route: '/recipients' });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+      const callsBefore = mockedList.mock.calls.length;
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Ana Ruiz' }));
+      await userEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
+      );
+
+      await waitFor(() => expect(mockedList.mock.calls.length).toBe(callsBefore + 1));
+      expect(vi.mocked(deleteRecipient)).toHaveBeenCalledWith('r1');
+    });
+
+    it('goes back one page after deleting the only row on the last page', async () => {
+      mockedList.mockResolvedValue(pageOf([mockRecipients[0]!], 3, 21, 3));
+      vi.mocked(deleteRecipient).mockResolvedValue(undefined);
+      renderWithProviders(<RecipientListPage />, { route: '/recipients?page=3' });
+      await screen.findByRole('link', { name: 'Ana Ruiz' });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Ana Ruiz' }));
+      await userEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
+      );
+
+      await waitFor(() =>
+        expect(mockedList).toHaveBeenLastCalledWith(
+          expect.objectContaining({ page: 2 }),
+          expect.any(AbortSignal),
+        ),
       );
     });
   });
