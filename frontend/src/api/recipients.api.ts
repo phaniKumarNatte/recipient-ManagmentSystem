@@ -1,11 +1,17 @@
 import { apiClient } from './client';
-import type { ApiSuccess } from '../types/api.types';
-import type { CreateRecipientInput, Recipient } from '../types/recipient.types';
+import type { ApiSuccess, Paginated } from '../types/api.types';
+import type {
+  CreateRecipientInput,
+  Recipient,
+  RecipientListQuery,
+} from '../types/recipient.types';
 
-/** GET /recipients (Step 120) */
-export async function listRecipients(): Promise<Recipient[]> {
-  const response = await apiClient.get<ApiSuccess<{ items: Recipient[] }>>('/recipients');
-  return response.data.data.items;
+/** GET /recipients?page=&limit= (Steps 120, 128) */
+export async function listRecipients(query: RecipientListQuery): Promise<Paginated<Recipient>> {
+  const response = await apiClient.get<ApiSuccess<Paginated<Recipient>>>('/recipients', {
+    params: query,
+  });
+  return response.data.data;
 }
 
 /** POST /recipients (Step 108) */

@@ -25,16 +25,49 @@ function isDuplicateKeyError(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
 }
 
-/** GET /api/recipients (Step 118) — newest first, soft-deleted recipients excluded. */
-export async function listRecipients(_req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const recipients = await RecipientModel.find({ isDeleted: false })
-      .sort({ createdAt: -1, _id: -1 })
-      .limit(100); // temporary cap until pagination (Phase 15)
+const listQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
 
+/** GET /api/recipients (Steps 118, 124–125) — paginated, newest first, soft-deleted excluded. */
+export async function listRecipients(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    // 1. Validation of query parameters (inline)
+    const parsed = listQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Invalid input',
+          details: parsed.error.flatten().fieldErrors,
+        },
+      });
+      return;
+    }
+    const { page, limit } = parsed.data;
+
+    // 2. Query building
+    const filter = { isDeleted: false };
+
+    // 3. Pagination math + two database queries in parallel
+    const skip = (page - 1) * limit;
+    const [recipients, total] = await Promise.all([
+      RecipientModel.find(filter).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit),
+      RecipientModel.countDocuments(filter),
+    ]);
+
+    // 4. HTTP response
     res.status(200).json({
       success: true,
-      data: { items: recipients.map((recipient) => recipient.toJSON()) },
+      data: {
+        items: recipients.map((recipient) => recipient.toJSON()),
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
     });
   } catch (error: unknown) {
     next(error);

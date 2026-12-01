@@ -19,3 +19,9 @@ export interface CreateRecipientInput {
 
 /** PATCH sends only the fields that changed (Step 147). */
 export type UpdateRecipientInput = Partial<CreateRecipientInput>;
+
+/** Query parameters for GET /recipients (Phases 15–17). */
+export interface RecipientListQuery {
+  page: number;
+  limit: number;
+}

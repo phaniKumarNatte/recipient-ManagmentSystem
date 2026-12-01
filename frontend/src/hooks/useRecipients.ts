@@ -1,22 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listRecipients } from '../api/recipients.api';
 import { getErrorMessage } from '../api/errors';
-import type { Recipient } from '../types/recipient.types';
+import type { Recipient, RecipientListQuery } from '../types/recipient.types';
 
 export interface UseRecipientsResult {
   items: Recipient[];
+  total: number;
+  totalPages: number;
   isLoading: boolean;
   error: string | null;
   reload: () => void;
 }
 
 /**
- * Loads the recipient list (Step 120).
- * The `ignore` flag stops a slow, outdated response from overwriting newer state
- * (e.g. after the component unmounts).
+ * Loads one page of recipients for the given query (Steps 120, 128).
+ * The `ignore` flag stops a slow, outdated response from overwriting newer state.
  */
-export function useRecipients(): UseRecipientsResult {
+export function useRecipients({ page, limit }: RecipientListQuery): UseRecipientsResult {
   const [items, setItems] = useState<Recipient[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -26,9 +29,12 @@ export function useRecipients(): UseRecipientsResult {
     setIsLoading(true);
     setError(null);
 
-    listRecipients()
-      .then((recipients) => {
-        if (!ignore) setItems(recipients);
+    listRecipients({ page, limit })
+      .then((result) => {
+        if (ignore) return;
+        setItems(result.items);
+        setTotal(result.total);
+        setTotalPages(result.totalPages);
       })
       .catch((err: unknown) => {
         if (!ignore) setError(getErrorMessage(err));
@@ -40,9 +46,9 @@ export function useRecipients(): UseRecipientsResult {
     return () => {
       ignore = true;
     };
-  }, [reloadCount]);
+  }, [page, limit, reloadCount]);
 
   const reload = useCallback(() => setReloadCount((count) => count + 1), []);
 
-  return { items, isLoading, error, reload };
+  return { items, total, totalPages, isLoading, error, reload };
 }
