@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import TextInput from '../components/ui/TextInput';
@@ -12,8 +13,17 @@ import {
   recipientSchema,
   type RecipientFormValues,
 } from '../validation/recipient.schema';
-import { fakeCreateRecipient } from '../mocks/createRecipient.mock';
+import { createRecipient } from '../api/recipients.api';
+import { getApiErrorBody, getErrorMessage } from '../api/errors';
+import { getFieldErrors } from '../api/fieldErrors';
+import { useToast } from '../context/ToastContext';
 import type { CreateRecipientInput } from '../types/recipient.types';
+
+const FORM_FIELDS: ReadonlyArray<keyof RecipientFormValues> = ['name', 'email', 'phone', 'tags'];
+
+function isFormField(field: string): field is keyof RecipientFormValues {
+  return (FORM_FIELDS as readonly string[]).includes(field);
+}
 
 /** Turns form values into the API payload: an empty phone is simply left out. */
 function toCreateInput(values: RecipientFormValues): CreateRecipientInput {
@@ -25,16 +35,17 @@ function toCreateInput(values: RecipientFormValues): CreateRecipientInput {
   };
 }
 
-/** Create recipient page (Phase 10). Uses a mock until Phase 12 connects the API. */
+/** Create recipient page, connected to the API (Phase 12). */
 function RecipientFormPage() {
+  const navigate = useNavigate();
+  const { showToast } = useToast();
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [createdName, setCreatedName] = useState<string | null>(null);
 
   const {
     register,
     control,
     handleSubmit,
-    reset,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<RecipientFormValues>({
     resolver: zodResolver(recipientSchema),
@@ -42,15 +53,36 @@ function RecipientFormPage() {
     defaultValues: EMPTY_RECIPIENT_FORM,
   });
 
+  /** Puts server errors where the user will see them (Step 110). */
+  function handleServerError(error: unknown) {
+    const body = getApiErrorBody(error);
+
+    if (body?.error.code === 'DUPLICATE_EMAIL') {
+      setError('email', { message: body.error.message }, { shouldFocus: true });
+      return;
+    }
+
+    const fieldErrors = getFieldErrors(error);
+    let mappedAny = false;
+    for (const [field, message] of Object.entries(fieldErrors)) {
+      if (isFormField(field)) {
+        setError(field, { message });
+        mappedAny = true;
+      }
+    }
+    if (!mappedAny) {
+      setSubmitError(getErrorMessage(error));
+    }
+  }
+
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
-    setCreatedName(null);
     try {
-      const created = await fakeCreateRecipient(toCreateInput(values));
-      setCreatedName(created.name);
-      reset(EMPTY_RECIPIENT_FORM);
+      const created = await createRecipient(toCreateInput(values));
+      showToast(`Recipient ${created.name} was created.`);
+      navigate('/recipients');
     } catch (error: unknown) {
-      setSubmitError(error instanceof Error ? error.message : 'Something went wrong');
+      handleServerError(error);
     }
   });
 
@@ -65,7 +97,6 @@ function RecipientFormPage() {
         className="mt-6 space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
       >
         {submitError ? <Alert variant="error">{submitError}</Alert> : null}
-        {createdName ? <Alert variant="success">Recipient {createdName} was created.</Alert> : null}
 
         <TextInput id="name" label="Name *" error={errors.name?.message} {...register('name')} />
         <TextInput
@@ -108,6 +139,12 @@ function RecipientFormPage() {
         />
 
         <div className="flex justify-end gap-3">
+          <Link
+            to="/recipients"
+            className="rounded-md px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            Cancel
+          </Link>
           <Button type="submit" isLoading={isSubmitting} loadingText="Saving…">
             Create recipient
           </Button>
