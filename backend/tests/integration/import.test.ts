@@ -85,6 +85,25 @@ describe('POST /api/imports/recipients', () => {
     });
   });
 
+  describe('JSON (added in step3b without editing the service)', () => {
+    it('imports a valid JSON array', async () => {
+      const response = await upload('recipients-valid.json');
+      expect(response.status).toBe(200);
+      expect(response.body.data).toEqual({ importedCount: 3, failedCount: 0, errors: [] });
+    });
+
+    it('reports bad items with 1-based row numbers', async () => {
+      const response = await upload('recipients-mixed.json');
+      expect(response.body.data.importedCount).toBe(2);
+      expect(response.body.data.errors.map((e: { row: number }) => e.row)).toEqual([2, 3]);
+    });
+
+    it('returns 400 when the JSON is not an array', async () => {
+      const response = await upload('recipients-not-array.json');
+      expect(response.status).toBe(400);
+    });
+  });
+
   describe('upload validation', () => {
     it('returns 415 for an unsupported file type', async () => {
       const response = await upload('notes.txt');

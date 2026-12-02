@@ -6,7 +6,7 @@ import { importRecipients } from '../api/imports.api';
 import { getErrorMessage } from '../api/errors';
 import type { ImportSummary } from '../types/import.types';
 
-const ACCEPTED_EXTENSIONS = ['.csv', '.xlsx'];
+const ACCEPTED_EXTENSIONS = ['.csv', '.xlsx', '.json'];
 const MAX_FILE_MB = 2;
 
 /** Checks the file BEFORE uploading, so the user gets instant feedback (Step 181). */
@@ -67,7 +67,7 @@ function ImportPage() {
       <p className="mt-1 text-sm text-slate-600">
         Upload a {ACCEPTED_EXTENSIONS.join(', ')} file with the columns <code>name</code>,{' '}
         <code>email</code>, <code>phone</code> and <code>tags</code> (separate several tags with
-        &quot;;&quot;). Maximum {MAX_FILE_MB} MB.
+        &quot;;&quot;). A JSON file must contain an array of objects with the same fields. Maximum {MAX_FILE_MB} MB.
       </p>
 
       <form

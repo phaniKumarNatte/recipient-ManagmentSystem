@@ -1,0 +1,19 @@
+[
+  {
+    "name": "Ana Ruiz",
+    "email": "ana@example.com",
+    "tags": [
+      "vip"
+    ]
+  },
+  {
+    "name": "X",
+    "email": "not-an-email"
+  },
+  "not an object",
+  {
+    "name": "Dev Patel",
+    "email": "dev@example.com",
+    "tags": "trial;vip"
+  }
+]

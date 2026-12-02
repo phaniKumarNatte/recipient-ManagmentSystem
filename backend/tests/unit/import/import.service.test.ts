@@ -15,7 +15,7 @@ class StubImporter implements Importer {
 function buildService(result: ImportResult) {
   const repository = new InMemoryRecipientRepository();
   const stub = new StubImporter(result);
-  const importers = { csv: stub, xlsx: stub } as Record<FileType, Importer>;
+  const importers: Record<FileType, Importer> = { csv: stub, xlsx: stub, json: stub };
   return { repository, service: new ImportService(importers, new RecipientService(repository)) };
 }
 

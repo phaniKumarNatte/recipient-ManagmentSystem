@@ -1,7 +1,7 @@
 import type { CreateRecipientInput } from '../recipient';
 
 /** The file types we can import. `as const` → a runtime list AND a union type. */
-export const FILE_TYPES = ['csv', 'xlsx'] as const;
+export const FILE_TYPES = ['csv', 'xlsx', 'json'] as const;
 export type FileType = (typeof FILE_TYPES)[number];
 
 export function isFileType(value: string): value is FileType {

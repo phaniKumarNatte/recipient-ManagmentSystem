@@ -2,6 +2,7 @@ import type { FileType } from '../import.types';
 import type { Importer } from './importer.interface';
 import { CsvImporter } from './csv.importer';
 import { ExcelImporter } from './excel.importer';
+import { JsonImporter } from './json.importer';
 
 /**
  * The registry maps each file type to its importer (Step 188).
@@ -11,4 +12,5 @@ import { ExcelImporter } from './excel.importer';
 export const importerRegistry: Record<FileType, Importer> = {
   csv: new CsvImporter(),
   xlsx: new ExcelImporter(),
+  json: new JsonImporter(),
 };

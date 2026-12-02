@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Ana Ruiz",
+    "email": "ana@example.com",
+    "phone": "+15551234567",
+    "tags": [
+      "vip",
+      "newsletter"
+    ]
+  },
+  {
+    "name": "Bo Chen",
+    "email": "bo@example.com",
+    "tags": [
+      "newsletter"
+    ]
+  },
+  {
+    "name": "Carla Diaz",
+    "email": "carla@example.com"
+  }
+]
