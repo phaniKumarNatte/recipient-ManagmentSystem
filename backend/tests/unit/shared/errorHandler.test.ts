@@ -21,7 +21,7 @@ function fakeResponse() {
 
 function run(error: unknown) {
   const { res, api } = fakeResponse();
-  errorHandler(error, {} as Request, api, (() => undefined) as NextFunction);
+  errorHandler(error, { readableEnded: true } as Request, api, (() => undefined) as NextFunction);
   return res;
 }
 

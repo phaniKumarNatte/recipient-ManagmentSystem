@@ -35,5 +35,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // Test helpers are never hot-reloaded, so the fast-refresh rule doesn't apply.
+    files: ['src/test/**', 'src/**/*.test.{ts,tsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
   prettier,
 );

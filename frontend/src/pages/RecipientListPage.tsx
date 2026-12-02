@@ -9,6 +9,7 @@ import Button from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import type { Column } from '../components/ui/Table';
 import { useDeleteRecipient } from '../hooks/useDeleteRecipient';
+import { usePermissions } from '../hooks/usePermissions';
 import { useRecipients } from '../hooks/useRecipients';
 import { useDebounce } from '../hooks/useDebounce';
 import { getRecipientTags } from '../api/recipients.api';
@@ -82,7 +83,9 @@ function RecipientListPage() {
 
   // --- Data -----------------------------------------------------------------------------
   const dateRangeInvalid =
-    filters.createdFrom !== '' && filters.createdTo !== '' && filters.createdFrom > filters.createdTo;
+    filters.createdFrom !== '' &&
+    filters.createdTo !== '' &&
+    filters.createdFrom > filters.createdTo;
 
   const { items, total, totalPages, isLoading, error, reload } = useRecipients({
     page,
@@ -111,27 +114,36 @@ function RecipientListPage() {
   const deletion = useDeleteRecipient(handleDeleted);
   const { requestDelete } = deletion;
 
+  // --- Permissions (Step 212): viewers see the list but no write actions -----------------
+  const { can } = usePermissions();
+  const canCreate = can('recipient:create');
+  const canDelete = can('recipient:delete');
+
   // The table config + one extra column. Table itself doesn't change (OCP, Step 114).
   const columns = useMemo<Column<Recipient>[]>(
     () => [
       ...recipientColumns,
-      {
-        key: 'actions',
-        header: 'Actions',
-        className: 'text-right',
-        render: (recipient) => (
-          <Button
-            variant="ghost"
-            className="text-red-600"
-            aria-label={`Delete ${recipient.name}`}
-            onClick={() => requestDelete(recipient)}
-          >
-            Delete
-          </Button>
-        ),
-      },
+      ...(!canDelete
+        ? []
+        : [
+            {
+              key: 'actions',
+              header: 'Actions',
+              className: 'text-right',
+              render: (recipient: Recipient) => (
+                <Button
+                  variant="ghost"
+                  className="text-red-600"
+                  aria-label={`Delete ${recipient.name}`}
+                  onClick={() => requestDelete(recipient)}
+                >
+                  Delete
+                </Button>
+              ),
+            },
+          ]),
     ],
-    [requestDelete],
+    [requestDelete, canDelete],
   );
 
   // --- URL updates ----------------------------------------------------------------------
@@ -178,9 +190,11 @@ function RecipientListPage() {
             </p>
           ) : null}
         </div>
-        <Link to="/recipients/new" className={newRecipientLinkClass}>
-          New recipient
-        </Link>
+        {canCreate ? (
+          <Link to="/recipients/new" className={newRecipientLinkClass}>
+            New recipient
+          </Link>
+        ) : null}
       </div>
 
       <div className="mt-6 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -208,7 +222,7 @@ function RecipientListPage() {
               : 'Create your first recipient to get started.'
           }
           emptyAction={
-            isFiltered ? undefined : (
+            isFiltered || !canCreate ? undefined : (
               <Link to="/recipients/new" className={newRecipientLinkClass}>
                 New recipient
               </Link>

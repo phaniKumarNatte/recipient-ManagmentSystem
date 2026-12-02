@@ -11,6 +11,7 @@ import DeliveryLogsPage from '../pages/DeliveryLogsPage';
 import AppLayout from '../layouts/AppLayout';
 import ProtectedRoute from './ProtectedRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
+import RequireRole from './RequireRole';
 
 function AppRoutes() {
   return (
@@ -21,14 +22,26 @@ function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
+          {/* Everyone who is logged in */}
           <Route path="/" element={<DashboardPage />} />
           <Route path="/recipients" element={<RecipientListPage />} />
-          <Route path="/recipients/new" element={<RecipientFormPage />} />
           <Route path="/recipients/:id" element={<RecipientDetailsPage />} />
-          <Route path="/recipients/:id/edit" element={<RecipientFormPage />} />
-          <Route path="/import" element={<ImportPage />} />
-          <Route path="/messages/send" element={<SendMessagePage />} />
           <Route path="/deliveries" element={<DeliveryLogsPage />} />
+
+          {/* Admin-only pages (Step 212) */}
+          <Route element={<RequireRole action="recipient:create" />}>
+            <Route path="/recipients/new" element={<RecipientFormPage />} />
+          </Route>
+          <Route element={<RequireRole action="recipient:edit" />}>
+            <Route path="/recipients/:id/edit" element={<RecipientFormPage />} />
+          </Route>
+          <Route element={<RequireRole action="recipient:import" />}>
+            <Route path="/import" element={<ImportPage />} />
+          </Route>
+          <Route element={<RequireRole action="message:send" />}>
+            <Route path="/messages/send" element={<SendMessagePage />} />
+          </Route>
+
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

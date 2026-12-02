@@ -14,7 +14,7 @@ const mockedGetMe = vi.mocked(getMe);
 const adminUser = { id: 'u1', name: 'Admin User', email: 'admin@example.com', role: 'admin' } as const;
 
 function renderLoginPage() {
-  renderWithProviders(<AppRoutes />, { route: '/login' });
+  renderWithProviders(<AppRoutes />, { route: '/login', auth: 'real' });
   return {
     email: screen.getByLabelText('Email'),
     password: screen.getByLabelText('Password'),

@@ -35,10 +35,25 @@ function isDuplicateKeyError(error: unknown): error is { code: number; keyPatter
  */
 export function errorHandler(
   error: unknown,
-  _req: Request,
+  req: Request,
   res: Response<ApiErrorBody>,
-  _next: NextFunction,
+  next: NextFunction,
 ): void {
+  // If we reject a request before reading its body (e.g. 401/403/415 on a file upload),
+  // read and discard the rest first. Otherwise the client may see "connection reset"
+  // instead of our JSON error.
+  if (!req.readableEnded) {
+    req.once('end', () => sendError(error, res));
+    req.once('error', () => sendError(error, res));
+    req.resume();
+    return;
+  }
+  void next;
+  sendError(error, res);
+}
+
+function sendError(error: unknown, res: Response<ApiErrorBody>): void {
+  if (res.headersSent) return;
   // 1. Our own, expected errors
   if (error instanceof ApiError) {
     res.status(error.statusCode).json({

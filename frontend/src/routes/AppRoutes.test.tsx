@@ -17,7 +17,7 @@ describe('Protected routes and session restore', () => {
   });
 
   it('redirects an anonymous user from / to the login page', async () => {
-    renderWithProviders(<AppRoutes />, { route: '/' });
+    renderWithProviders(<AppRoutes />, { route: '/', auth: 'real' });
     expect(
       await screen.findByRole('heading', { name: /sign in to recipient manager/i }),
     ).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('Protected routes and session restore', () => {
     localStorage.setItem('rms_token', 'stored-token');
     mockedGetMe.mockResolvedValue(adminUser);
 
-    renderWithProviders(<AppRoutes />, { route: '/' });
+    renderWithProviders(<AppRoutes />, { route: '/', auth: 'real' });
 
     expect(await screen.findByRole('heading', { name: /dashboard/i })).toBeInTheDocument();
     expect(mockedGetMe).toHaveBeenCalledTimes(1);
@@ -37,7 +37,7 @@ describe('Protected routes and session restore', () => {
     localStorage.setItem('rms_token', 'expired-token');
     mockedGetMe.mockRejectedValue(new Error('401'));
 
-    renderWithProviders(<AppRoutes />, { route: '/' });
+    renderWithProviders(<AppRoutes />, { route: '/', auth: 'real' });
 
     expect(
       await screen.findByRole('heading', { name: /sign in to recipient manager/i }),
@@ -49,7 +49,7 @@ describe('Protected routes and session restore', () => {
     localStorage.setItem('rms_token', 'stored-token');
     mockedGetMe.mockResolvedValue(adminUser);
 
-    renderWithProviders(<AppRoutes />, { route: '/login' });
+    renderWithProviders(<AppRoutes />, { route: '/login', auth: 'real' });
 
     expect(await screen.findByRole('heading', { name: /dashboard/i })).toBeInTheDocument();
   });
@@ -57,7 +57,7 @@ describe('Protected routes and session restore', () => {
   it('logs out: clears the token and shows the login page', async () => {
     localStorage.setItem('rms_token', 'stored-token');
     mockedGetMe.mockResolvedValue(adminUser);
-    renderWithProviders(<AppRoutes />, { route: '/' });
+    renderWithProviders(<AppRoutes />, { route: '/', auth: 'real' });
 
     await userEvent.click(await screen.findByRole('button', { name: /log out/i }));
 

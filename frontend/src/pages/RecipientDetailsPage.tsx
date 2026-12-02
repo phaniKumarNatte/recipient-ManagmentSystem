@@ -9,6 +9,8 @@ import EmptyState from '../components/ui/EmptyState';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useDeleteRecipient } from '../hooks/useDeleteRecipient';
 import DeliveryHistory from '../components/recipients/DeliveryHistory';
+import RecipientActions from '../components/recipients/RecipientActions';
+import { usePermissions } from '../hooks/usePermissions';
 
 const backLinkClass = 'text-sm font-medium text-indigo-700 hover:underline';
 
@@ -27,6 +29,7 @@ function RecipientDetailsPage() {
   const { recipient, isLoading, notFound, error, reload } = useRecipient(id);
   const navigate = useNavigate();
   const deletion = useDeleteRecipient(() => navigate('/recipients'));
+  const { can } = usePermissions();
 
   if (isLoading) {
     return (
@@ -72,17 +75,12 @@ function RecipientDetailsPage() {
           <h1 className="text-2xl font-bold">{recipient.name}</h1>
           <p className="mt-1 text-sm text-slate-600">{recipient.email}</p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            to={`/recipients/${recipient.id}/edit`}
-            className="inline-flex items-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Edit
-          </Link>
-          <Button variant="danger" onClick={() => deletion.requestDelete(recipient)}>
-            Delete
-          </Button>
-        </div>
+        <RecipientActions
+          recipientId={recipient.id}
+          canEdit={can('recipient:edit')}
+          canDelete={can('recipient:delete')}
+          onDelete={() => deletion.requestDelete(recipient)}
+        />
       </div>
 
       <dl className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-6 shadow-sm">
