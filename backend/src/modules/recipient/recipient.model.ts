@@ -25,6 +25,11 @@ const recipientSchema = new Schema<RecipientDocumentShape>(
   { timestamps: true },
 );
 
+// Indexes (Step 232): the list query filters on isDeleted and sorts by createdAt;
+// the tag filter and the tags dropdown read `tags`.
+recipientSchema.index({ isDeleted: 1, createdAt: -1 });
+recipientSchema.index({ tags: 1 });
+
 // Clean JSON for clients: `id` instead of `_id`, no __v, no internal soft-delete flags.
 recipientSchema.set('toJSON', {
   transform: (_doc: unknown, ret: Record<string, unknown>) => {

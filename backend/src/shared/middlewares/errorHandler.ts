@@ -23,6 +23,16 @@ function isJsonParseError(error: unknown): boolean {
   );
 }
 
+/** body-parser marks bodies over the size limit with type "entity.too.large". */
+function isBodyTooLargeError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'type' in error &&
+    (error as { type: unknown }).type === 'entity.too.large'
+  );
+}
+
 /** MongoDB reports a unique-index violation with code 11000. */
 function isDuplicateKeyError(
   error: unknown,
@@ -91,6 +101,15 @@ function sendError(error: unknown, res: Response<ApiErrorBody>): void {
     return;
   }
 
+  // 3b. Request body bigger than express.json's limit (Step 231)
+  if (isBodyTooLargeError(error)) {
+    res.status(413).json({
+      success: false,
+      error: { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large' },
+    });
+    return;
+  }
+
   // 4. Unique index violation (two requests raced past the duplicate check)
   if (isDuplicateKeyError(error)) {
     const isEmail = error.keyPattern !== undefined && 'email' in error.keyPattern;
@@ -114,6 +133,7 @@ function sendError(error: unknown, res: Response<ApiErrorBody>): void {
 
   // 6. Anything else is a bug: log it, but tell the client nothing internal.
   logger.error('Unhandled error', {
+    requestId: res.locals.requestId as string | undefined,
     message: error instanceof Error ? error.message : String(error),
     stack: error instanceof Error ? error.stack : undefined,
   });

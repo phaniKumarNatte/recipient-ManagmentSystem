@@ -32,7 +32,10 @@ export async function createRecipient(overrides: RecipientOverrides = {}): Promi
 }
 
 /** Inserts `count` recipients; returns their ids in creation order. */
-export async function createRecipients(count: number, overrides: RecipientOverrides = {}): Promise<string[]> {
+export async function createRecipients(
+  count: number,
+  overrides: RecipientOverrides = {},
+): Promise<string[]> {
   const ids: string[] = [];
   for (let i = 0; i < count; i += 1) ids.push(await createRecipient(overrides));
   return ids;

@@ -7,6 +7,7 @@ import { ApiError, conflict, notFound } from '../../../src/shared/utils/ApiError
 function fakeResponse() {
   const res = { statusCode: 0, body: undefined as unknown };
   const api = {
+    locals: {},
     status(code: number) {
       res.statusCode = code;
       return api;

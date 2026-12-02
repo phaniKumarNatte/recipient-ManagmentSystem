@@ -1,5 +1,6 @@
 import { RecipientModel, type RecipientDocumentShape } from './recipient.model';
 import { escapeRegex } from '../../shared/utils/escapeRegex';
+import { runInTransaction } from '../../shared/db/transaction';
 import type {
   NewRecipientData,
   PageOptions,
@@ -151,8 +152,11 @@ export class MongoRecipientRepository implements RecipientRepository {
 
   async createMany(data: NewRecipientData[]): Promise<number> {
     if (data.length === 0) return 0;
-    // ordered: false → MongoDB keeps inserting the other documents if one fails.
-    const inserted = await RecipientModel.insertMany(data, { ordered: false });
-    return inserted.length;
+    // Step 230: all-or-nothing when the server supports transactions (replica set);
+    // a plain insert otherwise. The service never knows the difference (DIP).
+    return runInTransaction(async (session) => {
+      const inserted = await RecipientModel.insertMany(data, { ordered: true, session });
+      return inserted.length;
+    });
   }
 }

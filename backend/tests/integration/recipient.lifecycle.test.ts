@@ -43,7 +43,10 @@ describe('Recipient lifecycle (full API journey)', () => {
     expect(found.body.data.items.map((r: { id: string }) => r.id)).toEqual([id]);
 
     // 4. Edit it
-    const updated = await request(app).patch(`/api/recipients/${id}`).set(auth).send({ name: 'Ana R. Ruiz' });
+    const updated = await request(app)
+      .patch(`/api/recipients/${id}`)
+      .set(auth)
+      .send({ name: 'Ana R. Ruiz' });
     expect(updated.body.data.name).toBe('Ana R. Ruiz');
 
     // 5. Opt out of SMS, then send on both channels
@@ -61,11 +64,16 @@ describe('Recipient lifecycle (full API journey)', () => {
 
     // 6. The delivery history shows both attempts, newest first
     const history = await request(app).get(`/api/deliveries?recipientId=${id}`).set(auth);
-    expect(history.body.data.items.map((log: { status: string }) => log.status)).toEqual(['sent', 'skipped']);
+    expect(history.body.data.items.map((log: { status: string }) => log.status)).toEqual([
+      'sent',
+      'skipped',
+    ]);
 
     // 7. Soft delete: gone from lists, but the history remains
     expect((await request(app).delete(`/api/recipients/${id}`).set(auth)).status).toBe(200);
     expect((await request(app).get(`/api/recipients/${id}`).set(auth)).status).toBe(404);
-    expect((await request(app).get(`/api/deliveries?recipientId=${id}`).set(auth)).body.data.total).toBe(2);
+    expect(
+      (await request(app).get(`/api/deliveries?recipientId=${id}`).set(auth)).body.data.total,
+    ).toBe(2);
   });
 });

@@ -1,7 +1,9 @@
 import express, { type Express } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import { config } from './shared/config';
 import { requestLogger } from './shared/middlewares/requestLogger';
+import { requestId } from './shared/middlewares/requestId';
 import { errorHandler, notFoundHandler } from './shared/middlewares/errorHandler';
 import { getDatabaseState } from './shared/db/connect';
 import { authRoutes } from './modules/auth';
@@ -17,8 +19,11 @@ import { deliveryRoutes } from './modules/delivery';
  */
 export const app: Express = express();
 
+// Security headers (Step 231): hides 'X-Powered-By', adds CSP, HSTS, nosniff, etc.
+app.use(helmet());
 app.use(cors({ origin: config.corsOrigin }));
 app.use(express.json({ limit: '100kb' }));
+app.use(requestId);
 app.use(requestLogger);
 
 // Health check (Steps 40 and 43)
