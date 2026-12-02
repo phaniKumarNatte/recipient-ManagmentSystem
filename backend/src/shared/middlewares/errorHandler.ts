@@ -1,4 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
+import { ZodError } from 'zod';
+import mongoose from 'mongoose';
+import { ApiError } from '../utils/ApiError';
 import type { ApiErrorBody } from '../types/common';
 import { logger } from '../utils/logger';
 
@@ -20,10 +23,15 @@ function isJsonParseError(error: unknown): boolean {
   );
 }
 
+/** MongoDB reports a unique-index violation with code 11000. */
+function isDuplicateKeyError(error: unknown): error is { code: number; keyPattern?: Record<string, unknown> } {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
+}
+
 /**
- * Basic centralized error handler (Step 44).
- * Express recognizes an error handler by its FOUR parameters.
- * It never sends stack traces to the client.
+ * Translates any thrown error into an HTTP response (Step 159).
+ * This is the ONLY place that decides status codes for errors — controllers and services just throw.
+ * Express recognizes an error handler by its FOUR parameters. Stack traces never reach the client.
  */
 export function errorHandler(
   error: unknown,
@@ -31,6 +39,29 @@ export function errorHandler(
   res: Response<ApiErrorBody>,
   _next: NextFunction,
 ): void {
+  // 1. Our own, expected errors
+  if (error instanceof ApiError) {
+    res.status(error.statusCode).json({
+      success: false,
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.details !== undefined ? { details: error.details } : {}),
+      },
+    });
+    return;
+  }
+
+  // 2. Validation errors (e.g. a schema parsed outside the validate middleware)
+  if (error instanceof ZodError) {
+    res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: 'Invalid input', details: error.flatten().fieldErrors },
+    });
+    return;
+  }
+
+  // 3. Broken JSON in the request body
   if (isJsonParseError(error)) {
     res.status(400).json({
       success: false,
@@ -39,8 +70,31 @@ export function errorHandler(
     return;
   }
 
+  // 4. Unique index violation (two requests raced past the duplicate check)
+  if (isDuplicateKeyError(error)) {
+    const isEmail = error.keyPattern !== undefined && 'email' in error.keyPattern;
+    res.status(409).json({
+      success: false,
+      error: isEmail
+        ? { code: 'DUPLICATE_EMAIL', message: 'A record with this email already exists' }
+        : { code: 'DUPLICATE_KEY', message: 'This value already exists' },
+    });
+    return;
+  }
+
+  // 5. A malformed id reached Mongoose (e.g. findById('abc'))
+  if (error instanceof mongoose.Error.CastError) {
+    res.status(400).json({
+      success: false,
+      error: { code: 'VALIDATION_ERROR', message: `Invalid value for ${error.path}` },
+    });
+    return;
+  }
+
+  // 6. Anything else is a bug: log it, but tell the client nothing internal.
   logger.error('Unhandled error', {
     message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
   });
   res.status(500).json({
     success: false,

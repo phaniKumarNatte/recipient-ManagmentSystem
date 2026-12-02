@@ -1,8 +1,13 @@
 import { Router } from 'express';
-import { login, me } from './auth.controller';
 import { authenticate } from '../../shared/middlewares/auth';
+import { validate } from '../../shared/middlewares/validate';
+import { asyncHandler } from '../../shared/utils/asyncHandler';
+import { loginSchema } from './auth.validation';
+import type { AuthController } from './auth.controller';
 
-export const authRoutes = Router();
-
-authRoutes.post('/login', login);
-authRoutes.get('/me', authenticate, me);
+export function createAuthRouter(controller: AuthController): Router {
+  const router = Router();
+  router.post('/login', validate({ body: loginSchema }), asyncHandler(controller.login));
+  router.get('/me', authenticate, asyncHandler(controller.me));
+  return router;
+}

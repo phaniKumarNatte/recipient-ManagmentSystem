@@ -10,6 +10,11 @@ export interface PublicUser {
   role: UserRole;
 }
 
+/** Internal only: a user together with the password hash, needed to check a login. */
+export interface UserWithPassword extends PublicUser {
+  passwordHash: string;
+}
+
 export interface LoginResult {
   token: string;
   user: PublicUser;

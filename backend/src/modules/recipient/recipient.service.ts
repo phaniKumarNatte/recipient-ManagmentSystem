@@ -1,0 +1,80 @@
+import { RecipientRepository } from './recipient.repository';
+import { conflict, notFound } from '../../shared/utils/ApiError';
+import type { Paginated } from '../../shared/types/common';
+import type { Recipient, RecipientChanges } from './recipient.types';
+import type {
+  CreateRecipientInput,
+  ListRecipientsQuery,
+  UpdateRecipientInput,
+} from './recipient.validation';
+
+const DUPLICATE_EMAIL_MESSAGE = 'A recipient with this email already exists';
+
+/** Lowercase + remove duplicates: "VIP", "vip" → "vip". */
+function normalizeTags(tags: string[]): string[] {
+  return [...new Set(tags.map((tag) => tag.toLowerCase()))];
+}
+
+/**
+ * Business rules for recipients (Step 162).
+ * SRP: it decides WHAT should happen (unique emails, soft delete, pagination math).
+ * It knows nothing about Express (no req/res) and nothing about Mongoose queries.
+ */
+export class RecipientService {
+  // step1: the service builds its own concrete repository.
+  // Problem we will fix in Phase 22: we can't unit test this class without a real MongoDB.
+  private readonly repository = new RecipientRepository();
+
+  async list(query: ListRecipientsQuery): Promise<Paginated<Recipient>> {
+    const { page, limit, ...filter } = query;
+    const { items, total } = await this.repository.findPage(filter, {
+      skip: (page - 1) * limit,
+      limit,
+    });
+    return { items, page, limit, total, totalPages: Math.ceil(total / limit) };
+  }
+
+  async getById(id: string): Promise<Recipient> {
+    const recipient = await this.repository.findActiveById(id);
+    if (!recipient) throw notFound('Recipient not found');
+    return recipient;
+  }
+
+  async create(input: CreateRecipientInput): Promise<Recipient> {
+    // Rule: an email can belong to only one recipient — soft-deleted ones included.
+    const existing = await this.repository.findByEmail(input.email);
+    if (existing) throw conflict('DUPLICATE_EMAIL', DUPLICATE_EMAIL_MESSAGE);
+
+    return this.repository.create({ ...input, tags: normalizeTags(input.tags) });
+  }
+
+  async update(id: string, input: UpdateRecipientInput): Promise<Recipient> {
+    if (input.email) {
+      const owner = await this.repository.findByEmail(input.email);
+      if (owner && owner.id !== id) throw conflict('DUPLICATE_EMAIL', DUPLICATE_EMAIL_MESSAGE);
+    }
+
+    const changes: RecipientChanges = {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.email !== undefined ? { email: input.email } : {}),
+      ...(input.tags !== undefined ? { tags: normalizeTags(input.tags) } : {}),
+      // '' from the API means "remove the phone"
+      ...(input.phone !== undefined ? { phone: input.phone === '' ? null : input.phone } : {}),
+    };
+
+    const updated = await this.repository.update(id, changes);
+    if (!updated) throw notFound('Recipient not found');
+    return updated;
+  }
+
+  async softDelete(id: string): Promise<{ id: string; deletedAt: Date }> {
+    const deletedAt = new Date();
+    const deleted = await this.repository.softDelete(id, deletedAt);
+    if (!deleted) throw notFound('Recipient not found');
+    return { id, deletedAt };
+  }
+
+  listTags(): Promise<string[]> {
+    return this.repository.distinctTags();
+  }
+}

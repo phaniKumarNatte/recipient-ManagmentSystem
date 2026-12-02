@@ -1,2 +1,16 @@
-// Public API of the recipient module.
-export { recipientRoutes } from './recipient.routes';
+import { RecipientService } from './recipient.service';
+import { RecipientController } from './recipient.controller';
+import { createRecipientRouter } from './recipient.routes';
+
+/*
+ * Manual wiring ("composition root") for the recipient module (Step 163).
+ * This is the one place that decides which objects are created and how they connect.
+ * No dependency-injection library — just `new`.
+ */
+const recipientService = new RecipientService();
+const recipientController = new RecipientController(recipientService);
+
+// Public API of the recipient module: other code imports from here, never from internal files.
+export const recipientRoutes = createRecipientRouter(recipientController);
+export { recipientService };
+export type { Recipient } from './recipient.types';
