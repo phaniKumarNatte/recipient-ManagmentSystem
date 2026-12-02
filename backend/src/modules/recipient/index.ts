@@ -19,5 +19,5 @@ export { recipientService };
 export { RecipientService } from './recipient.service';
 export { createRecipientSchema } from './recipient.validation';
 export type { CreateRecipientInput } from './recipient.validation';
-export type { Recipient, IRecipientService } from './recipient.types';
+export type { Recipient } from './recipient.types';
 export type { RecipientRepository } from './recipient.repository';

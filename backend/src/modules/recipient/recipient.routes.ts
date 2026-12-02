@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../shared/middlewares/auth';
 import { validate } from '../../shared/middlewares/validate';
-import { requireRole } from '../../shared/middlewares/roleCheck';
+import { requireRole } from '../auth';
 import { asyncHandler } from '../../shared/utils/asyncHandler';
 import type { RecipientController } from './recipient.controller';
 import {

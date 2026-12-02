@@ -1,7 +1,7 @@
 import type { RecipientRepository } from './recipient.repository';
 import { conflict, notFound } from '../../shared/utils/ApiError';
 import type { Paginated } from '../../shared/types/common';
-import type { IRecipientService, Recipient, RecipientChanges } from './recipient.types';
+import type { Recipient, RecipientChanges } from './recipient.types';
 import type { ConsentMap, ConsentRepository } from '../consent';
 import { CHANNELS, type Channel } from '../../shared/types/channel';
 import type {
@@ -22,7 +22,7 @@ function normalizeTags(tags: string[]): string[] {
  * SRP: it decides WHAT should happen (unique emails, soft delete, pagination math).
  * It knows nothing about Express (no req/res) and nothing about Mongoose queries.
  */
-export class RecipientService implements IRecipientService {
+export class RecipientService {
   /**
    * SOLID (DIP, Step 168): the service receives its repository from outside and only knows the
    * INTERFACE. Production passes MongoRecipientRepository; unit tests pass an in-memory fake.
@@ -130,10 +130,5 @@ export class RecipientService implements IRecipientService {
     await this.getById(id);
     await this.consents.setOptIn(id, channel, optedIn);
     return this.getConsents(id);
-  }
-
-  async isOptedIn(id: string, channel: Channel): Promise<boolean> {
-    const records = await this.consents.findForRecipient(id);
-    return records.find((record) => record.channel === channel)?.optedIn ?? true;
   }
 }

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../shared/middlewares/auth';
 import { createUploadMiddleware } from '../../shared/middlewares/upload';
-import { requireRole } from '../../shared/middlewares/roleCheck';
+import { requireRole } from '../auth';
 import { asyncHandler } from '../../shared/utils/asyncHandler';
 import { FILE_TYPES } from './import.types';
 import type { ImportController } from './import.controller';

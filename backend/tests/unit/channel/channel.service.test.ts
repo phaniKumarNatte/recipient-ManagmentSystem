@@ -2,11 +2,18 @@ import { ChannelService } from '../../../src/modules/channel/channel.service';
 import { DeliveryService } from '../../../src/modules/delivery';
 import type { Recipient } from '../../../src/modules/recipient';
 import { FakeSender } from '../../fakes/FakeSender';
-import { FakeRecipientService } from '../../fakes/FakeRecipientService';
+import { FakeConsentChecker } from '../../fakes/FakeConsentChecker';
 import { InMemoryDeliveryRepository } from '../../fakes/InMemoryDeliveryRepository';
 
 function recipient(id: string, email: string): Recipient {
-  return { id, name: email.split('@')[0] ?? id, email, tags: [], createdAt: new Date(), updatedAt: new Date() };
+  return {
+    id,
+    name: email.split('@')[0] ?? id,
+    email,
+    tags: [],
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
 }
 
 const ana = recipient('r1', 'ana@example.com');
@@ -25,7 +32,9 @@ describe('ChannelService', () => {
     deliveryLogs = new InMemoryDeliveryRepository();
     service = new ChannelService(
       { email: emailSender, sms: smsSender },
-      new FakeRecipientService([ana, bad, bo], [{ id: 'r3', channel: 'email' }]),
+      // step6b: two tiny fakes instead of one 11-method FakeRecipientService (ISP)
+      { findManyByIds: async (ids) => [ana, bad, bo].filter((r) => ids.includes(r.id)) },
+      new FakeConsentChecker([{ id: 'r3', channel: 'email' }]),
       new DeliveryService(deliveryLogs),
     );
   });
@@ -53,7 +62,11 @@ describe('ChannelService', () => {
   it('skips recipients who opted out of the channel, and logs them as skipped', async () => {
     const results = await service.sendToRecipients(['r3'], 'email', 'Hi');
 
-    expect(results[0]).toEqual({ recipientId: 'r3', status: 'skipped', error: 'Recipient opted out of email' });
+    expect(results[0]).toEqual({
+      recipientId: 'r3',
+      status: 'skipped',
+      error: 'Recipient opted out of email',
+    });
     expect(emailSender.sent).toHaveLength(0);
     expect(deliveryLogs.logs[0]).toMatchObject({ recipientId: 'r3', status: 'skipped' });
   });

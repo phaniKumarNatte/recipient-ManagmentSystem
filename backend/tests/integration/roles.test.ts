@@ -47,12 +47,17 @@ describe('Roles and permissions (admin vs viewer)', () => {
     });
 
     it('PATCH /api/recipients/:id', async () => {
-      const response = await request(app).patch(`/api/recipients/${anaId}`).set(bearer(viewerToken)).send({ name: 'Hacked' });
+      const response = await request(app)
+        .patch(`/api/recipients/${anaId}`)
+        .set(bearer(viewerToken))
+        .send({ name: 'Hacked' });
       expect(response.status).toBe(403);
     });
 
     it('DELETE /api/recipients/:id', async () => {
-      const response = await request(app).delete(`/api/recipients/${anaId}`).set(bearer(viewerToken));
+      const response = await request(app)
+        .delete(`/api/recipients/${anaId}`)
+        .set(bearer(viewerToken));
       expect(response.status).toBe(403);
       expect((await RecipientModel.findById(anaId))?.isDeleted).toBe(false);
     });
@@ -75,8 +80,25 @@ describe('Roles and permissions (admin vs viewer)', () => {
   });
 
   it('an admin can write', async () => {
-    const response = await request(app).patch(`/api/recipients/${anaId}`).set(bearer(adminToken)).send({ name: 'Ana R.' });
+    const response = await request(app)
+      .patch(`/api/recipients/${anaId}`)
+      .set(bearer(adminToken))
+      .send({ name: 'Ana R.' });
     expect(response.status).toBe(200);
+  });
+
+  it('reads the role fresh from the database: a demoted admin loses access with the same token', async () => {
+    const { createUserWithToken } = await import('../helpers/authHelper');
+    const { UserModel } = await import('../../src/modules/auth/auth.model');
+    const admin = await createUserWithToken('admin');
+
+    await UserModel.updateOne({ _id: admin.id }, { role: 'viewer' });
+
+    const response = await request(app)
+      .patch(`/api/recipients/${anaId}`)
+      .set(bearer(admin.token))
+      .send({ name: 'X Y' });
+    expect(response.status).toBe(403);
   });
 
   it('checks the role before validating the body (403, not 400)', async () => {
