@@ -1,50 +1,26 @@
 import * as XLSX from 'xlsx';
-import { createRecipientSchema } from '../../recipient';
+import { badRequest } from '../../../shared/utils/ApiError';
+import { validateRawRows } from '../rowValidation';
 import type { ImportResult } from '../import.types';
 import type { Importer } from './importer.interface';
 
-/*
- * ============================================================================
- *  step4a — INTENTIONAL Liskov Substitution violation
- * ----------------------------------------------------------------------------
- *  This class still says `implements Importer`, and TypeScript is happy because
- *  of the cast at the end. But its BEHAVIOR breaks the contract that every other
- *  importer follows:
- *    1. It THROWS on the first bad row instead of reporting a row error.
- *    2. It returns a DIFFERENT SHAPE ({ rows, problems }) instead of { valid, errors }.
- *  ImportService was written for the contract, so it crashes at runtime with a 500
- *  (result.valid is undefined). TypeScript checks SHAPES, not BEHAVIOR.
- *  We fix this in Steps 192–193 (step4b).
- * ============================================================================
+/**
+ * Reads the FIRST sheet of an .xlsx workbook; row 1 is the header.
+ * step4b: honors the Importer contract like every other importer (LSP) — bad rows become
+ * row errors (via the shared validateRawRows), and the result is always { valid, errors }.
  */
-interface ExcelRowsResult {
-  rows: Array<{ name: string; email: string; phone?: string; tags: string[] }>;
-  problems: string[];
-}
-
 export class ExcelImporter implements Importer {
   async parse(buffer: Buffer): Promise<ImportResult> {
-    const workbook = XLSX.read(buffer, { type: 'buffer' });
-    const sheetName = workbook.SheetNames[0] ?? '';
-    const sheet = workbook.Sheets[sheetName];
-    const raw: Array<Record<string, unknown>> = sheet ? XLSX.utils.sheet_to_json(sheet, { defval: '' }) : [];
-
-    const result: ExcelRowsResult = { rows: [], problems: [] };
-    raw.forEach((record, index) => {
-      const parsed = createRecipientSchema.safeParse({
-        name: record.name,
-        email: record.email,
-        phone: record.phone ? String(record.phone) : undefined,
-        tags: typeof record.tags === 'string' && record.tags ? record.tags.split(';') : [],
-      });
-      if (!parsed.success) {
-        // ❌ Violation 1: one bad row aborts the whole file.
-        throw new Error(`Bad Excel row ${index + 2}`);
-      }
-      result.rows.push(parsed.data);
-    });
-
-    // ❌ Violation 2: a different shape, hidden from TypeScript with a double cast.
-    return result as unknown as ImportResult;
+    let rows: unknown[];
+    try {
+      const workbook = XLSX.read(buffer, { type: 'buffer' });
+      const firstSheetName = workbook.SheetNames[0];
+      const sheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined;
+      if (!sheet) throw new Error('The workbook has no sheets');
+      rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+    } catch {
+      throw badRequest('The Excel file could not be read');
+    }
+    return validateRawRows(rows, 2);
   }
 }
