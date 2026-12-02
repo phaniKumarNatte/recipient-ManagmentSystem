@@ -61,6 +61,10 @@ export interface RecipientRepository {
   findPage(filter: RecipientListFilter, options: PageOptions): Promise<RecipientPageResult>;
   /** Sorted, distinct tags of active recipients. */
   distinctTags(): Promise<string[]>;
+  /** Which of these emails are already taken (soft-deleted recipients included)? (Step 180) */
+  findExistingEmails(emails: string[]): Promise<string[]>;
+  /** Bulk insert (Step 180). Returns how many were stored. */
+  createMany(data: NewRecipientData[]): Promise<number>;
 }
 
 /**
@@ -123,5 +127,20 @@ export class MongoRecipientRepository implements RecipientRepository {
   async distinctTags(): Promise<string[]> {
     const tags: string[] = await RecipientModel.distinct('tags', { isDeleted: false });
     return tags.sort((a, b) => a.localeCompare(b));
+  }
+
+  async findExistingEmails(emails: string[]): Promise<string[]> {
+    if (emails.length === 0) return [];
+    const docs = await RecipientModel.find({ email: { $in: emails } }, { email: 1 }).lean<
+      Array<{ email: string }>
+    >();
+    return docs.map((doc) => doc.email);
+  }
+
+  async createMany(data: NewRecipientData[]): Promise<number> {
+    if (data.length === 0) return 0;
+    // ordered: false → MongoDB keeps inserting the other documents if one fails.
+    const inserted = await RecipientModel.insertMany(data, { ordered: false });
+    return inserted.length;
   }
 }

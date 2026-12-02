@@ -15,5 +15,8 @@ const recipientController = new RecipientController(recipientService);
 // Public API of the recipient module: other code imports from here, never from internal files.
 export const recipientRoutes = createRecipientRouter(recipientController);
 export { recipientService };
+export { RecipientService } from './recipient.service';
+export { createRecipientSchema } from './recipient.validation';
+export type { CreateRecipientInput } from './recipient.validation';
 export type { Recipient } from './recipient.types';
 export type { RecipientRepository } from './recipient.repository';

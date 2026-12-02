@@ -11,6 +11,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().min(1).default('1h'),
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+  MAX_UPLOAD_MB: z.coerce.number().positive().max(20).default(2),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -32,6 +33,7 @@ export const config = {
   jwtSecret: parsed.data.JWT_SECRET,
   jwtExpiresIn: parsed.data.JWT_EXPIRES_IN,
   corsOrigin: parsed.data.CORS_ORIGIN,
+  maxUploadBytes: parsed.data.MAX_UPLOAD_MB * 1024 * 1024,
 } as const;
 
 export type AppConfig = typeof config;

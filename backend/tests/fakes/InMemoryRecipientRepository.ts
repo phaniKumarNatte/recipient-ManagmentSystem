@@ -101,6 +101,15 @@ export class InMemoryRecipientRepository implements RecipientRepository {
     return [...tags].sort((a, b) => a.localeCompare(b));
   }
 
+  async findExistingEmails(emails: string[]): Promise<string[]> {
+    return this.records.filter((r) => emails.includes(r.email)).map((r) => r.email);
+  }
+
+  async createMany(data: NewRecipientData[]): Promise<number> {
+    data.forEach((item) => this.seed(item));
+    return data.length;
+  }
+
   private toRecipient({ isDeleted: _deleted, deletedAt: _deletedAt, ...recipient }: StoredRecipient): Recipient {
     void _deleted;
     void _deletedAt;

@@ -79,4 +79,27 @@ export class RecipientService {
   listTags(): Promise<string[]> {
     return this.repository.distinctTags();
   }
+
+  /**
+   * Saves many already-validated recipients (bulk import, Step 180).
+   * Emails that already exist become row errors instead of failing the whole import.
+   */
+  async createMany(
+    inputs: Array<CreateRecipientInput & { row: number }>,
+  ): Promise<{ importedCount: number; errors: Array<{ row: number; message: string }> }> {
+    const taken = new Set(await this.repository.findExistingEmails(inputs.map((input) => input.email)));
+    const errors: Array<{ row: number; message: string }> = [];
+    const toInsert = [];
+
+    for (const { row, ...input } of inputs) {
+      if (taken.has(input.email)) {
+        errors.push({ row, message: DUPLICATE_EMAIL_MESSAGE });
+      } else {
+        toInsert.push({ ...input, tags: normalizeTags(input.tags) });
+      }
+    }
+
+    const importedCount = await this.repository.createMany(toInsert);
+    return { importedCount, errors };
+  }
 }
