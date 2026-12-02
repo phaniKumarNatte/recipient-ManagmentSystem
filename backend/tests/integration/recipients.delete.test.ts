@@ -14,7 +14,11 @@ describe('DELETE /api/recipients/:id (soft delete)', () => {
   beforeEach(async () => {
     await clearTestDb();
     token = await getAdminToken();
-    const ana = await RecipientModel.create({ name: 'Ana', email: 'ana@example.com', tags: ['vip'] });
+    const ana = await RecipientModel.create({
+      name: 'Ana',
+      email: 'ana@example.com',
+      tags: ['vip'],
+    });
     anaId = ana.id as string;
   });
 

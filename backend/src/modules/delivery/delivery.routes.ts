@@ -7,6 +7,11 @@ import type { DeliveryController } from './delivery.controller';
 
 export function createDeliveryRouter(controller: DeliveryController): Router {
   const router = Router();
-  router.get('/', authenticate, validate({ query: listDeliveriesQuerySchema }), asyncHandler(controller.list));
+  router.get(
+    '/',
+    authenticate,
+    validate({ query: listDeliveriesQuerySchema }),
+    asyncHandler(controller.list),
+  );
   return router;
 }

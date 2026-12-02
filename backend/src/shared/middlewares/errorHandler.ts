@@ -24,7 +24,9 @@ function isJsonParseError(error: unknown): boolean {
 }
 
 /** MongoDB reports a unique-index violation with code 11000. */
-function isDuplicateKeyError(error: unknown): error is { code: number; keyPattern?: Record<string, unknown> } {
+function isDuplicateKeyError(
+  error: unknown,
+): error is { code: number; keyPattern?: Record<string, unknown> } {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
 }
 
@@ -71,7 +73,11 @@ function sendError(error: unknown, res: Response<ApiErrorBody>): void {
   if (error instanceof ZodError) {
     res.status(400).json({
       success: false,
-      error: { code: 'VALIDATION_ERROR', message: 'Invalid input', details: error.flatten().fieldErrors },
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid input',
+        details: error.flatten().fieldErrors,
+      },
     });
     return;
   }

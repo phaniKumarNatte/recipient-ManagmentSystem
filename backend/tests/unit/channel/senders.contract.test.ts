@@ -23,7 +23,10 @@ const cases: Array<{ label: string; sender: MessageSender; missingField: Partial
 describe.each(cases)('$label honors the MessageSender contract', ({ sender, missingField }) => {
   it('resolves to { status: "sent", messageId } for a complete recipient', async () => {
     const result = await sender.send(complete, 'Hello!');
-    expect(result).toEqual({ status: 'sent', messageId: expect.stringMatching(new RegExp(`^${sender.channel}_`)) });
+    expect(result).toEqual({
+      status: 'sent',
+      messageId: expect.stringMatching(new RegExp(`^${sender.channel}_`)),
+    });
   });
 
   it('resolves to { status: "failed", error } — never throws — when contact data is missing', async () => {

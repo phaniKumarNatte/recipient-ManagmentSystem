@@ -42,7 +42,9 @@ const cases: ImporterCase[] = [
     label: 'CsvImporter',
     importer: new CsvImporter(),
     build: (rows) =>
-      Buffer.from(['name,email,tags', ...rows.map((r) => `${r.name},${r.email},${r.tags ?? ''}`)].join('\n')),
+      Buffer.from(
+        ['name,email,tags', ...rows.map((r) => `${r.name},${r.email},${r.tags ?? ''}`)].join('\n'),
+      ),
     firstRow: 2,
     unreadable: Buffer.from('name,email\n"unterminated,quote'),
   },
@@ -65,45 +67,54 @@ const cases: ImporterCase[] = [
     label: 'JsonImporter',
     importer: new JsonImporter(),
     build: (rows) =>
-      Buffer.from(JSON.stringify(rows.map((r) => ({ ...r, tags: r.tags ? r.tags.split(';') : [] })))),
+      Buffer.from(
+        JSON.stringify(rows.map((r) => ({ ...r, tags: r.tags ? r.tags.split(';') : [] }))),
+      ),
     firstRow: 1,
     unreadable: Buffer.from('{ not json'),
   },
 ];
 
-describe.each(cases)('$label honors the Importer contract', ({ importer, build, firstRow, unreadable }) => {
-  it('rule 1: resolves to { valid, errors } arrays', async () => {
-    const result = await importer.parse(build(goodRows));
-    expect(Object.keys(result).sort()).toEqual(['errors', 'valid']);
-    expect(Array.isArray(result.valid)).toBe(true);
-    expect(Array.isArray(result.errors)).toBe(true);
-  });
+describe.each(cases)(
+  '$label honors the Importer contract',
+  ({ importer, build, firstRow, unreadable }) => {
+    it('rule 1: resolves to { valid, errors } arrays', async () => {
+      const result = await importer.parse(build(goodRows));
+      expect(Object.keys(result).sort()).toEqual(['errors', 'valid']);
+      expect(Array.isArray(result.valid)).toBe(true);
+      expect(Array.isArray(result.errors)).toBe(true);
+    });
 
-  it('rule 2: does NOT throw for a bad row — it reports it and keeps going', async () => {
-    const result = await importer.parse(build(mixedRows));
-    expect(result.valid.map((r) => r.email)).toEqual(['ana@example.com', 'bo@example.com']);
-    expect(result.errors).toHaveLength(1);
-  });
+    it('rule 2: does NOT throw for a bad row — it reports it and keeps going', async () => {
+      const result = await importer.parse(build(mixedRows));
+      expect(result.valid.map((r) => r.email)).toEqual(['ana@example.com', 'bo@example.com']);
+      expect(result.errors).toHaveLength(1);
+    });
 
-  it('rule 3: uses the row numbers the user sees in the file', async () => {
-    const result = await importer.parse(build(mixedRows));
-    expect(result.valid.map((r) => r.row)).toEqual([firstRow, firstRow + 2]);
-    expect(result.errors[0]).toEqual({ row: firstRow + 1, message: expect.any(String) });
-  });
+    it('rule 3: uses the row numbers the user sees in the file', async () => {
+      const result = await importer.parse(build(mixedRows));
+      expect(result.valid.map((r) => r.row)).toEqual([firstRow, firstRow + 2]);
+      expect(result.errors[0]).toEqual({ row: firstRow + 1, message: expect.any(String) });
+    });
 
-  it('rule 4: returns validated, normalized rows', async () => {
-    const result = await importer.parse(build(goodRows));
-    expect(result.valid[0]).toMatchObject({ name: 'Ana Ruiz', email: 'ana@example.com', tags: ['vip', 'newsletter'] });
-    expect(result.valid[1]?.tags).toEqual([]);
-  });
+    it('rule 4: returns validated, normalized rows', async () => {
+      const result = await importer.parse(build(goodRows));
+      expect(result.valid[0]).toMatchObject({
+        name: 'Ana Ruiz',
+        email: 'ana@example.com',
+        tags: ['vip', 'newsletter'],
+      });
+      expect(result.valid[1]?.tags).toEqual([]);
+    });
 
-  it('rule 5: an empty file gives no rows and no errors', async () => {
-    await expect(importer.parse(build([]))).resolves.toEqual({ valid: [], errors: [] });
-  });
+    it('rule 5: an empty file gives no rows and no errors', async () => {
+      await expect(importer.parse(build([]))).resolves.toEqual({ valid: [], errors: [] });
+    });
 
-  it('rule 6: an unreadable file rejects with a 400 ApiError (file-level, not row-level)', async () => {
-    const attempt = importer.parse(unreadable);
-    await expect(attempt).rejects.toBeInstanceOf(ApiError);
-    await expect(attempt).rejects.toMatchObject({ statusCode: 400 });
-  });
-});
+    it('rule 6: an unreadable file rejects with a 400 ApiError (file-level, not row-level)', async () => {
+      const attempt = importer.parse(unreadable);
+      await expect(attempt).rejects.toBeInstanceOf(ApiError);
+      await expect(attempt).rejects.toMatchObject({ statusCode: 400 });
+    });
+  },
+);

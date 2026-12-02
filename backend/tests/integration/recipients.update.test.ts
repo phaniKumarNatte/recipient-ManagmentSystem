@@ -40,7 +40,10 @@ describe('PATCH /api/recipients/:id', () => {
   });
 
   it('removes the phone when an empty string is sent', async () => {
-    const response = await request(app).patch(`/api/recipients/${anaId}`).set(bearer(token)).send({ phone: '' });
+    const response = await request(app)
+      .patch(`/api/recipients/${anaId}`)
+      .set(bearer(token))
+      .send({ phone: '' });
     expect(response.status).toBe(200);
     expect(response.body.data).not.toHaveProperty('phone');
   });
@@ -53,7 +56,7 @@ describe('PATCH /api/recipients/:id', () => {
     expect(response.status).toBe(200);
   });
 
-  it("returns 409 when the email belongs to another recipient", async () => {
+  it('returns 409 when the email belongs to another recipient', async () => {
     const response = await request(app)
       .patch(`/api/recipients/${anaId}`)
       .set(bearer(token))
@@ -66,7 +69,10 @@ describe('PATCH /api/recipients/:id', () => {
     const empty = await request(app).patch(`/api/recipients/${anaId}`).set(bearer(token)).send({});
     expect(empty.status).toBe(400);
 
-    const invalid = await request(app).patch(`/api/recipients/${anaId}`).set(bearer(token)).send({ phone: '12' });
+    const invalid = await request(app)
+      .patch(`/api/recipients/${anaId}`)
+      .set(bearer(token))
+      .send({ phone: '12' });
     expect(invalid.status).toBe(400);
     expect(invalid.body.error.details.phone).toBeDefined();
   });
@@ -79,7 +85,10 @@ describe('PATCH /api/recipients/:id', () => {
     expect(missing.status).toBe(404);
 
     await RecipientModel.updateOne({ _id: anaId }, { isDeleted: true });
-    const deleted = await request(app).patch(`/api/recipients/${anaId}`).set(bearer(token)).send({ name: 'X Y' });
+    const deleted = await request(app)
+      .patch(`/api/recipients/${anaId}`)
+      .set(bearer(token))
+      .send({ name: 'X Y' });
     expect(deleted.status).toBe(404);
   });
 });

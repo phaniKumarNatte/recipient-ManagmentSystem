@@ -14,11 +14,15 @@ describe('Consent management', () => {
   beforeEach(async () => {
     await clearTestDb();
     adminToken = await getAdminToken();
-    anaId = (await RecipientModel.create({ name: 'Ana', email: 'ana@example.com', phone: '+15551234567' })).id as string;
+    anaId = (
+      await RecipientModel.create({ name: 'Ana', email: 'ana@example.com', phone: '+15551234567' })
+    ).id as string;
   });
 
   it('starts opted in to every channel (opt-out model)', async () => {
-    const response = await request(app).get(`/api/recipients/${anaId}/consents`).set(bearer(adminToken));
+    const response = await request(app)
+      .get(`/api/recipients/${anaId}/consents`)
+      .set(bearer(adminToken));
     expect(response.status).toBe(200);
     expect(response.body.data).toEqual({ email: true, sms: true });
   });
@@ -41,13 +45,20 @@ describe('Consent management', () => {
   });
 
   it('skips opted-out recipients when sending, and logs them as skipped', async () => {
-    await request(app).put(`/api/recipients/${anaId}/consents/sms`).set(bearer(adminToken)).send({ optedIn: false });
+    await request(app)
+      .put(`/api/recipients/${anaId}/consents/sms`)
+      .set(bearer(adminToken))
+      .send({ optedIn: false });
 
     const sms = await request(app)
       .post('/api/messages/send')
       .set(bearer(adminToken))
       .send({ recipientIds: [anaId], channel: 'sms', message: 'Hi' });
-    expect(sms.body.data.results[0]).toEqual({ recipientId: anaId, status: 'skipped', error: 'Recipient opted out of sms' });
+    expect(sms.body.data.results[0]).toEqual({
+      recipientId: anaId,
+      status: 'skipped',
+      error: 'Recipient opted out of sms',
+    });
 
     const email = await request(app)
       .post('/api/messages/send')
@@ -61,7 +72,9 @@ describe('Consent management', () => {
 
   it('lets a viewer read but not change consent', async () => {
     const viewerToken = await getViewerToken();
-    const read = await request(app).get(`/api/recipients/${anaId}/consents`).set(bearer(viewerToken));
+    const read = await request(app)
+      .get(`/api/recipients/${anaId}/consents`)
+      .set(bearer(viewerToken));
     expect(read.status).toBe(200);
 
     const write = await request(app)
@@ -72,10 +85,16 @@ describe('Consent management', () => {
   });
 
   it('validates the channel, the body and the recipient', async () => {
-    const badChannel = await request(app).put(`/api/recipients/${anaId}/consents/fax`).set(bearer(adminToken)).send({ optedIn: false });
+    const badChannel = await request(app)
+      .put(`/api/recipients/${anaId}/consents/fax`)
+      .set(bearer(adminToken))
+      .send({ optedIn: false });
     expect(badChannel.status).toBe(400);
 
-    const badBody = await request(app).put(`/api/recipients/${anaId}/consents/sms`).set(bearer(adminToken)).send({ optedIn: 'no' });
+    const badBody = await request(app)
+      .put(`/api/recipients/${anaId}/consents/sms`)
+      .set(bearer(adminToken))
+      .send({ optedIn: 'no' });
     expect(badBody.status).toBe(400);
 
     const missing = await request(app)

@@ -20,7 +20,11 @@ describe('RecipientService', () => {
 
   describe('create', () => {
     it('stores the recipient with normalized, de-duplicated tags', async () => {
-      const created = await service.create({ name: 'Ana', email: 'ana@example.com', tags: ['VIP', 'vip', 'News'] });
+      const created = await service.create({
+        name: 'Ana',
+        email: 'ana@example.com',
+        tags: ['VIP', 'vip', 'News'],
+      });
       expect(created.tags).toEqual(['vip', 'news']);
       expect(await repository.findActiveById(created.id)).toMatchObject({ name: 'Ana' });
     });
@@ -29,7 +33,9 @@ describe('RecipientService', () => {
       repository.seed({ name: 'Ana', email: 'ana@example.com', tags: [] });
 
       // Act + Assert
-      await expect(service.create({ name: 'Other', email: 'ana@example.com', tags: [] })).rejects.toMatchObject({
+      await expect(
+        service.create({ name: 'Other', email: 'ana@example.com', tags: [] }),
+      ).rejects.toMatchObject({
         statusCode: 409,
         code: 'DUPLICATE_EMAIL',
       });
@@ -37,9 +43,9 @@ describe('RecipientService', () => {
 
     it('treats a soft-deleted recipient as still owning its email', async () => {
       repository.seed({ name: 'Gone', email: 'gone@example.com', tags: [], isDeleted: true });
-      await expect(service.create({ name: 'New', email: 'gone@example.com', tags: [] })).rejects.toBeInstanceOf(
-        ApiError,
-      );
+      await expect(
+        service.create({ name: 'New', email: 'gone@example.com', tags: [] }),
+      ).rejects.toBeInstanceOf(ApiError);
     });
   });
 
@@ -59,11 +65,18 @@ describe('RecipientService', () => {
     it("rejects another recipient's email with 409", async () => {
       const ana = repository.seed({ name: 'Ana', email: 'ana@example.com', tags: [] });
       repository.seed({ name: 'Bo', email: 'bo@example.com', tags: [] });
-      await expect(service.update(ana.id, { email: 'bo@example.com' })).rejects.toMatchObject({ statusCode: 409 });
+      await expect(service.update(ana.id, { email: 'bo@example.com' })).rejects.toMatchObject({
+        statusCode: 409,
+      });
     });
 
     it('removes the phone when an empty string is sent', async () => {
-      const ana = repository.seed({ name: 'Ana', email: 'ana@example.com', phone: '+15551234567', tags: [] });
+      const ana = repository.seed({
+        name: 'Ana',
+        email: 'ana@example.com',
+        phone: '+15551234567',
+        tags: [],
+      });
       const updated = await service.update(ana.id, { phone: '' });
       expect(updated.phone).toBeUndefined();
     });

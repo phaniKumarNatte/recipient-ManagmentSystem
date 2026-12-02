@@ -27,7 +27,10 @@ export class AuthService {
 
     const { passwordHash: _hash, ...publicUser } = user;
     void _hash;
-    return { token: signAccessToken({ sub: publicUser.id, role: publicUser.role }), user: publicUser };
+    return {
+      token: signAccessToken({ sub: publicUser.id, role: publicUser.role }),
+      user: publicUser,
+    };
   }
 
   async getCurrentUser(userId: string): Promise<PublicUser> {

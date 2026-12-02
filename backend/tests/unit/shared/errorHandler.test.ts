@@ -29,11 +29,16 @@ describe('errorHandler', () => {
   it('uses the status, code and message of an ApiError', () => {
     const res = run(notFound('Recipient not found'));
     expect(res.statusCode).toBe(404);
-    expect(res.body).toEqual({ success: false, error: { code: 'NOT_FOUND', message: 'Recipient not found' } });
+    expect(res.body).toEqual({
+      success: false,
+      error: { code: 'NOT_FOUND', message: 'Recipient not found' },
+    });
   });
 
   it('includes details when the ApiError has them', () => {
-    const res = run(new ApiError(400, 'VALIDATION_ERROR', 'Invalid input', { name: ['Too short'] }));
+    const res = run(
+      new ApiError(400, 'VALIDATION_ERROR', 'Invalid input', { name: ['Too short'] }),
+    );
     expect(res.body).toMatchObject({ error: { details: { name: ['Too short'] } } });
   });
 
@@ -41,7 +46,9 @@ describe('errorHandler', () => {
     const result = z.object({ email: z.string().email() }).safeParse({ email: 'x' });
     const res = run(result.success ? null : result.error);
     expect(res.statusCode).toBe(400);
-    expect(res.body).toMatchObject({ error: { code: 'VALIDATION_ERROR', details: { email: expect.any(Array) } } });
+    expect(res.body).toMatchObject({
+      error: { code: 'VALIDATION_ERROR', details: { email: expect.any(Array) } },
+    });
   });
 
   it('turns a MongoDB duplicate key error on email into 409 DUPLICATE_EMAIL', () => {
@@ -58,6 +65,10 @@ describe('errorHandler', () => {
 
   it('conflict() builds a 409 with the given code', () => {
     const error = conflict('DUPLICATE_EMAIL', 'Taken');
-    expect([error.statusCode, error.code, error.message]).toEqual([409, 'DUPLICATE_EMAIL', 'Taken']);
+    expect([error.statusCode, error.code, error.message]).toEqual([
+      409,
+      'DUPLICATE_EMAIL',
+      'Taken',
+    ]);
   });
 });

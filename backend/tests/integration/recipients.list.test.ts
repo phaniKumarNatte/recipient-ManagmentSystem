@@ -26,8 +26,16 @@ describe('GET /api/recipients', () => {
   });
 
   it('returns recipients newest first and hides soft-deleted ones', async () => {
-    await RecipientModel.create({ name: 'Old', email: 'old@example.com', createdAt: new Date('2026-01-01') });
-    await RecipientModel.create({ name: 'New', email: 'new@example.com', createdAt: new Date('2026-02-01') });
+    await RecipientModel.create({
+      name: 'Old',
+      email: 'old@example.com',
+      createdAt: new Date('2026-01-01'),
+    });
+    await RecipientModel.create({
+      name: 'New',
+      email: 'new@example.com',
+      createdAt: new Date('2026-02-01'),
+    });
     await RecipientModel.create({ name: 'Gone', email: 'gone@example.com', isDeleted: true });
 
     const response = await request(app).get('/api/recipients').set(bearer(token));

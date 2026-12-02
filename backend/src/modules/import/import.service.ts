@@ -1,7 +1,13 @@
 import type { RecipientService } from '../recipient';
 import { badRequest } from '../../shared/utils/ApiError';
 import type { Importer } from './importers/importer.interface';
-import type { FileType, ImportResult, ImportSummary, RecipientInput, RowError } from './import.types';
+import type {
+  FileType,
+  ImportResult,
+  ImportSummary,
+  RecipientInput,
+  RowError,
+} from './import.types';
 
 /**
  * SOLID (OCP, Step 188): this service is now CLOSED for modification but OPEN for extension.
@@ -36,7 +42,10 @@ export class ImportService {
     for (const input of valid) {
       const firstRow = seen.get(input.email);
       if (firstRow !== undefined) {
-        duplicateErrors.push({ row: input.row, message: `Duplicate email in this file (same as row ${firstRow})` });
+        duplicateErrors.push({
+          row: input.row,
+          message: `Duplicate email in this file (same as row ${firstRow})`,
+        });
       } else {
         seen.set(input.email, input.row);
         unique.push(input);

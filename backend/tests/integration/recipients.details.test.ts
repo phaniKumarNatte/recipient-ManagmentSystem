@@ -16,8 +16,14 @@ describe('GET /api/recipients/:id', () => {
   });
 
   it('returns the recipient', async () => {
-    const recipient = await RecipientModel.create({ name: 'Ana', email: 'ana@example.com', tags: ['vip'] });
-    const response = await request(app).get(`/api/recipients/${recipient.id as string}`).set(bearer(token));
+    const recipient = await RecipientModel.create({
+      name: 'Ana',
+      email: 'ana@example.com',
+      tags: ['vip'],
+    });
+    const response = await request(app)
+      .get(`/api/recipients/${recipient.id as string}`)
+      .set(bearer(token));
 
     expect(response.status).toBe(200);
     expect(response.body.data).toMatchObject({ id: recipient.id, name: 'Ana', tags: ['vip'] });
@@ -38,8 +44,14 @@ describe('GET /api/recipients/:id', () => {
   });
 
   it('returns 404 for a soft-deleted recipient', async () => {
-    const recipient = await RecipientModel.create({ name: 'Gone', email: 'gone@example.com', isDeleted: true });
-    const response = await request(app).get(`/api/recipients/${recipient.id as string}`).set(bearer(token));
+    const recipient = await RecipientModel.create({
+      name: 'Gone',
+      email: 'gone@example.com',
+      isDeleted: true,
+    });
+    const response = await request(app)
+      .get(`/api/recipients/${recipient.id as string}`)
+      .set(bearer(token));
     expect(response.status).toBe(404);
   });
 });

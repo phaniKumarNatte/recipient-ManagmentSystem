@@ -13,7 +13,10 @@ export class DeliveryService {
 
   async list(query: ListDeliveriesQuery): Promise<Paginated<DeliveryLog>> {
     const { page, limit, ...filter } = query;
-    const { items, total } = await this.repository.findPage(filter, { skip: (page - 1) * limit, limit });
+    const { items, total } = await this.repository.findPage(filter, {
+      skip: (page - 1) * limit,
+      limit,
+    });
     return { items, page, limit, total, totalPages: Math.ceil(total / limit) };
   }
 }

@@ -1,6 +1,11 @@
 import { DeliveryLogModel, type DeliveryLogDocumentShape } from './delivery.model';
 import type { PageOptions } from '../../shared/types/common';
-import type { DeliveryListFilter, DeliveryLog, DeliveryPageResult, NewDeliveryLog } from './delivery.types';
+import type {
+  DeliveryListFilter,
+  DeliveryLog,
+  DeliveryPageResult,
+  NewDeliveryLog,
+} from './delivery.types';
 
 /**
  * Storage contract for delivery logs (Step 203).
@@ -34,14 +39,21 @@ export class MongoDeliveryRepository implements DeliveryRepository {
     return toDeliveryLog(doc.toObject<StoredLog>());
   }
 
-  async findPage(filter: DeliveryListFilter, { skip, limit }: PageOptions): Promise<DeliveryPageResult> {
+  async findPage(
+    filter: DeliveryListFilter,
+    { skip, limit }: PageOptions,
+  ): Promise<DeliveryPageResult> {
     const query: Record<string, unknown> = {};
     if (filter.channel) query.channel = filter.channel;
     if (filter.status) query.status = filter.status;
     if (filter.recipientId) query.recipientId = filter.recipientId;
 
     const [docs, total] = await Promise.all([
-      DeliveryLogModel.find(query).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean<StoredLog[]>(),
+      DeliveryLogModel.find(query)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean<StoredLog[]>(),
       DeliveryLogModel.countDocuments(query),
     ]);
     return { items: docs.map(toDeliveryLog), total };

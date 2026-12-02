@@ -17,7 +17,10 @@ export class InMemoryDeliveryRepository implements DeliveryRepository {
     return stored;
   }
 
-  async findPage(filter: DeliveryListFilter, { skip, limit }: PageOptions): Promise<DeliveryPageResult> {
+  async findPage(
+    filter: DeliveryListFilter,
+    { skip, limit }: PageOptions,
+  ): Promise<DeliveryPageResult> {
     const matching = this.logs
       .filter((log) => !filter.channel || log.channel === filter.channel)
       .filter((log) => !filter.status || log.status === filter.status)

@@ -52,7 +52,9 @@ export class InMemoryRecipientRepository implements RecipientRepository {
   }
 
   async findActiveByIds(ids: string[]): Promise<Recipient[]> {
-    return this.records.filter((r) => ids.includes(r.id) && !r.isDeleted).map((r) => this.toRecipient(r));
+    return this.records
+      .filter((r) => ids.includes(r.id) && !r.isDeleted)
+      .map((r) => this.toRecipient(r));
   }
 
   async findByEmail(email: string): Promise<Recipient | null> {
@@ -84,14 +86,22 @@ export class InMemoryRecipientRepository implements RecipientRepository {
     return true;
   }
 
-  async findPage(filter: RecipientListFilter, { skip, limit }: PageOptions): Promise<RecipientPageResult> {
+  async findPage(
+    filter: RecipientListFilter,
+    { skip, limit }: PageOptions,
+  ): Promise<RecipientPageResult> {
     const search = filter.search?.toLowerCase();
     const matching = this.records
       .filter((r) => !r.isDeleted)
       .filter((r) => !search || r.name.toLowerCase().includes(search) || r.email.includes(search))
       .filter((r) => !filter.tag || r.tags.includes(filter.tag))
-      .filter((r) => !filter.createdFrom || r.createdAt >= new Date(`${filter.createdFrom}T00:00:00.000Z`))
-      .filter((r) => !filter.createdTo || r.createdAt <= new Date(`${filter.createdTo}T23:59:59.999Z`))
+      .filter(
+        (r) =>
+          !filter.createdFrom || r.createdAt >= new Date(`${filter.createdFrom}T00:00:00.000Z`),
+      )
+      .filter(
+        (r) => !filter.createdTo || r.createdAt <= new Date(`${filter.createdTo}T23:59:59.999Z`),
+      )
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
     return {
@@ -114,7 +124,11 @@ export class InMemoryRecipientRepository implements RecipientRepository {
     return data.length;
   }
 
-  private toRecipient({ isDeleted: _deleted, deletedAt: _deletedAt, ...recipient }: StoredRecipient): Recipient {
+  private toRecipient({
+    isDeleted: _deleted,
+    deletedAt: _deletedAt,
+    ...recipient
+  }: StoredRecipient): Recipient {
     void _deleted;
     void _deletedAt;
     return { ...recipient, tags: [...recipient.tags] };

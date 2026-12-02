@@ -3,7 +3,9 @@ type LogMeta = Record<string, unknown>;
 
 function format(level: string, message: string, meta?: LogMeta): string {
   const time = new Date().toISOString();
-  return meta ? `${time} [${level}] ${message} ${JSON.stringify(meta)}` : `${time} [${level}] ${message}`;
+  return meta
+    ? `${time} [${level}] ${message} ${JSON.stringify(meta)}`
+    : `${time} [${level}] ${message}`;
 }
 
 const silent = process.env.NODE_ENV === 'test';

@@ -18,7 +18,10 @@ describe('POST /api/imports/recipients', () => {
   });
 
   function upload(fileName: string) {
-    return request(app).post('/api/imports/recipients').set(bearer(token)).attach('file', fixture(fileName));
+    return request(app)
+      .post('/api/imports/recipients')
+      .set(bearer(token))
+      .attach('file', fixture(fileName));
   }
 
   it('returns 401 without a token', async () => {
@@ -81,7 +84,9 @@ describe('POST /api/imports/recipients', () => {
     it('imports the good rows and reports the bad ones', async () => {
       const response = await upload('recipients-mixed.xlsx');
       expect(response.body.data.importedCount).toBe(2);
-      expect(response.body.data.errors).toEqual([{ row: 3, message: expect.stringMatching(/name|email/) }]);
+      expect(response.body.data.errors).toEqual([
+        { row: 3, message: expect.stringMatching(/name|email/) },
+      ]);
     });
   });
 

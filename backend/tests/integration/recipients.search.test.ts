@@ -50,7 +50,9 @@ describe('GET /api/recipients?search=', () => {
   });
 
   it('counts only matching recipients in the total', async () => {
-    const response = await request(app).get('/api/recipients?search=ana&limit=1').set(bearer(token));
+    const response = await request(app)
+      .get('/api/recipients?search=ana&limit=1')
+      .set(bearer(token));
     expect(response.body.data).toMatchObject({ total: 2, totalPages: 2 });
   });
 

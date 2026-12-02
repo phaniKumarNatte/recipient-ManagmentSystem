@@ -22,7 +22,11 @@ describe('validate middleware', () => {
 
     const error: unknown = next.mock.calls[0]?.[0];
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ statusCode: 400, code: 'VALIDATION_ERROR', details: { name: expect.any(Array) } });
+    expect(error).toMatchObject({
+      statusCode: 400,
+      code: 'VALIDATION_ERROR',
+      details: { name: expect.any(Array) },
+    });
   });
 });
 

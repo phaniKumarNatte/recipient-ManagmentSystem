@@ -17,9 +17,24 @@ describe('Recipient filtering', () => {
     await clearTestDb();
     token = await getAdminToken();
     await RecipientModel.insertMany([
-      { name: 'Ana', email: 'ana@example.com', tags: ['vip', 'newsletter'], createdAt: new Date('2026-01-05T10:00:00Z') },
-      { name: 'Bo', email: 'bo@example.com', tags: ['newsletter'], createdAt: new Date('2026-01-15T10:00:00Z') },
-      { name: 'Cy', email: 'cy@example.com', tags: ['trial'], createdAt: new Date('2026-01-31T23:00:00Z') },
+      {
+        name: 'Ana',
+        email: 'ana@example.com',
+        tags: ['vip', 'newsletter'],
+        createdAt: new Date('2026-01-05T10:00:00Z'),
+      },
+      {
+        name: 'Bo',
+        email: 'bo@example.com',
+        tags: ['newsletter'],
+        createdAt: new Date('2026-01-15T10:00:00Z'),
+      },
+      {
+        name: 'Cy',
+        email: 'cy@example.com',
+        tags: ['trial'],
+        createdAt: new Date('2026-01-31T23:00:00Z'),
+      },
       { name: 'Gone', email: 'gone@example.com', tags: ['deleted-only'], isDeleted: true },
     ]);
   });
@@ -55,7 +70,9 @@ describe('Recipient filtering', () => {
     });
 
     it('returns 400 for a badly formatted date', async () => {
-      const response = await request(app).get('/api/recipients?createdFrom=01/02/2026').set(bearer(token));
+      const response = await request(app)
+        .get('/api/recipients?createdFrom=01/02/2026')
+        .set(bearer(token));
       expect(response.status).toBe(400);
     });
   });

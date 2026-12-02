@@ -3,7 +3,10 @@ import { logger } from '../utils/logger';
 
 export async function connectDatabase(uri: string): Promise<void> {
   await mongoose.connect(uri);
-  logger.info('Connected to MongoDB', { host: mongoose.connection.host, db: mongoose.connection.name });
+  logger.info('Connected to MongoDB', {
+    host: mongoose.connection.host,
+    db: mongoose.connection.name,
+  });
 }
 
 export async function disconnectDatabase(): Promise<void> {

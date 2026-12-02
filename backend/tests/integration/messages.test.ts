@@ -15,7 +15,9 @@ describe('POST /api/messages/send', () => {
   beforeEach(async () => {
     await clearTestDb();
     token = await getAdminToken();
-    anaId = (await RecipientModel.create({ name: 'Ana', email: 'ana@example.com', phone: '+15551234567' })).id as string;
+    anaId = (
+      await RecipientModel.create({ name: 'Ana', email: 'ana@example.com', phone: '+15551234567' })
+    ).id as string;
     boId = (await RecipientModel.create({ name: 'Bo', email: 'bo@example.com' })).id as string;
   });
 
@@ -24,7 +26,11 @@ describe('POST /api/messages/send', () => {
   }
 
   it('sends an email to every selected recipient', async () => {
-    const response = await send({ recipientIds: [anaId, boId], channel: 'email', message: 'Hello!' });
+    const response = await send({
+      recipientIds: [anaId, boId],
+      channel: 'email',
+      message: 'Hello!',
+    });
 
     expect(response.status).toBe(200);
     expect(response.body.data.results).toEqual([
@@ -48,7 +54,10 @@ describe('POST /api/messages/send', () => {
   it('reports unknown recipients as failed', async () => {
     const unknownId = new Types.ObjectId().toString();
     const response = await send({ recipientIds: [unknownId], channel: 'email', message: 'Hi' });
-    expect(response.body.data.results[0]).toMatchObject({ status: 'failed', error: 'Recipient not found' });
+    expect(response.body.data.results[0]).toMatchObject({
+      status: 'failed',
+      error: 'Recipient not found',
+    });
   });
 
   it.each([

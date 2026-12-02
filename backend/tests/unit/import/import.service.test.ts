@@ -17,7 +17,13 @@ function buildService(result: ImportResult) {
   const repository = new InMemoryRecipientRepository();
   const stub = new StubImporter(result);
   const importers: Record<FileType, Importer> = { csv: stub, xlsx: stub, json: stub };
-  return { repository, service: new ImportService(importers, new RecipientService(repository, new InMemoryConsentRepository())) };
+  return {
+    repository,
+    service: new ImportService(
+      importers,
+      new RecipientService(repository, new InMemoryConsentRepository()),
+    ),
+  };
 }
 
 describe('ImportService (with a stub Importer)', () => {
@@ -29,7 +35,11 @@ describe('ImportService (with a stub Importer)', () => {
 
     const summary = await service.importFile(Buffer.from(''), 'csv');
 
-    expect(summary).toEqual({ importedCount: 1, failedCount: 1, errors: [{ row: 3, message: 'email: Invalid email' }] });
+    expect(summary).toEqual({
+      importedCount: 1,
+      failedCount: 1,
+      errors: [{ row: 3, message: 'email: Invalid email' }],
+    });
     expect((await repository.findByEmail('ana@example.com'))?.tags).toEqual(['vip']);
   });
 
@@ -45,7 +55,9 @@ describe('ImportService (with a stub Importer)', () => {
     const summary = await service.importFile(Buffer.from(''), 'xlsx');
 
     expect(summary.importedCount).toBe(1);
-    expect(summary.errors).toEqual([{ row: 5, message: 'Duplicate email in this file (same as row 2)' }]);
+    expect(summary.errors).toEqual([
+      { row: 5, message: 'Duplicate email in this file (same as row 2)' },
+    ]);
   });
 
   it('reports emails that already exist as row errors', async () => {

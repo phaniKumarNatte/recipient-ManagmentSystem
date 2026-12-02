@@ -36,8 +36,13 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
   });
 
   it('returns 401 for a token signed with a different secret', async () => {
-    const forged = jwt.sign({ sub: 'x', role: 'admin' }, 'some-other-secret-that-is-32-chars-long!!');
-    const response = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${forged}`);
+    const forged = jwt.sign(
+      { sub: 'x', role: 'admin' },
+      'some-other-secret-that-is-32-chars-long!!',
+    );
+    const response = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${forged}`);
     expect(response.status).toBe(401);
   });
 
@@ -46,7 +51,9 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
       { sub: 'x', role: 'admin', exp: Math.floor(Date.now() / 1000) - 60 },
       process.env.JWT_SECRET ?? '',
     );
-    const response = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${expired}`);
+    const response = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${expired}`);
     expect(response.status).toBe(401);
     expect(response.body.error.message).toMatch(/expired/i);
   });
@@ -58,7 +65,9 @@ describe('GET /api/auth/me (authenticate middleware)', () => {
   });
 
   it('returns the current user for a valid token', async () => {
-    const response = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${adminToken}`);
+    const response = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${adminToken}`);
     expect(response.status).toBe(200);
     expect(response.body.data.user).toMatchObject({ email: 'admin@example.com', role: 'admin' });
   });

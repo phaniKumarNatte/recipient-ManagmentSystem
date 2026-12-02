@@ -11,7 +11,9 @@ export class InMemoryConsentRepository implements ConsentRepository {
   }
 
   async setOptIn(recipientId: string, channel: Channel, optedIn: boolean): Promise<void> {
-    const existing = this.records.find((r) => r.recipientId === recipientId && r.channel === channel);
+    const existing = this.records.find(
+      (r) => r.recipientId === recipientId && r.channel === channel,
+    );
     if (existing) existing.optedIn = optedIn;
     else this.records.push({ recipientId, channel, optedIn });
   }
