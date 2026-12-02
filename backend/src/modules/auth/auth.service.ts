@@ -1,4 +1,4 @@
-import { UserRepository } from './auth.repository';
+import type { UserRepository } from './auth.repository';
 import { comparePassword } from '../../shared/utils/password';
 import { signAccessToken } from '../../shared/utils/jwt';
 import { unauthorized } from '../../shared/utils/ApiError';
@@ -13,8 +13,8 @@ const DUMMY_HASH = '$2b$10$Yhbo/mFaE9SDfGcukiM3VO.4G0Cb/v8IS.C.TCq7QDCvDG8BRMMe6
 
 /** Authentication rules (Step 164): check credentials, issue tokens, read the current user. */
 export class AuthService {
-  // step1: concrete dependency created here; Step 171 injects an interface instead.
-  private readonly users = new UserRepository();
+  /** DIP (Step 171): depends on the UserRepository interface, injected from outside. */
+  constructor(private readonly users: UserRepository) {}
 
   async login({ email, password }: LoginInput): Promise<LoginResult> {
     const user = await this.users.findByEmailWithPassword(email);

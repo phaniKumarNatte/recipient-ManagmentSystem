@@ -44,13 +44,30 @@ function buildListFilter(filter: RecipientListFilter): Record<string, unknown> {
 }
 
 /**
- * The ONLY code that talks to MongoDB about recipients (Step 161).
- * SRP: it knows HOW data is stored; it knows nothing about HTTP or business rules.
- *
- * Note (step1): this is a concrete class and the service creates it with `new`.
- * In Phase 22 (DIP) we introduce an interface so the service no longer depends on Mongoose.
+ * SOLID (DIP, Step 167): the CONTRACT the service depends on.
+ * It describes WHAT storage can do, not HOW. The service only knows this interface;
+ * MongoRecipientRepository (below) and InMemoryRecipientRepository (tests) both implement it.
  */
-export class RecipientRepository {
+export interface RecipientRepository {
+  findActiveById(id: string): Promise<Recipient | null>;
+  /** Includes soft-deleted recipients: a deleted recipient still owns its email. */
+  findByEmail(email: string): Promise<Recipient | null>;
+  create(data: NewRecipientData): Promise<Recipient>;
+  /** Returns null when there is no ACTIVE recipient with this id. */
+  update(id: string, changes: RecipientChanges): Promise<Recipient | null>;
+  /** Returns false when there was no active recipient to delete. */
+  softDelete(id: string, deletedAt: Date): Promise<boolean>;
+  /** Newest first. Only active recipients. */
+  findPage(filter: RecipientListFilter, options: PageOptions): Promise<RecipientPageResult>;
+  /** Sorted, distinct tags of active recipients. */
+  distinctTags(): Promise<string[]>;
+}
+
+/**
+ * The MongoDB implementation (Steps 161, 167): the only code that talks to MongoDB about recipients.
+ * SRP: it knows HOW data is stored; it knows nothing about HTTP or business rules.
+ */
+export class MongoRecipientRepository implements RecipientRepository {
   async findActiveById(id: string): Promise<Recipient | null> {
     const doc = await RecipientModel.findOne({ _id: id, isDeleted: false }).lean<StoredRecipient>();
     return doc ? toRecipient(doc) : null;

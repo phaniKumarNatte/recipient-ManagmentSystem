@@ -24,5 +24,16 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'error',
     },
   },
+  {
+    // SOLID (DIP, Step 172): UI code depends on our api/*.api.ts functions, never on axios itself.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/api/**', 'src/test/**', 'src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [{ name: 'axios', message: 'Call a function from src/api/*.api.ts instead of axios.' }] },
+      ],
+    },
+  },
   prettier,
 );

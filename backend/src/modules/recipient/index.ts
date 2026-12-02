@@ -1,3 +1,4 @@
+import { MongoRecipientRepository } from './recipient.repository';
 import { RecipientService } from './recipient.service';
 import { RecipientController } from './recipient.controller';
 import { createRecipientRouter } from './recipient.routes';
@@ -7,10 +8,12 @@ import { createRecipientRouter } from './recipient.routes';
  * This is the one place that decides which objects are created and how they connect.
  * No dependency-injection library — just `new`.
  */
-const recipientService = new RecipientService();
+const recipientRepository = new MongoRecipientRepository();
+const recipientService = new RecipientService(recipientRepository);
 const recipientController = new RecipientController(recipientService);
 
 // Public API of the recipient module: other code imports from here, never from internal files.
 export const recipientRoutes = createRecipientRouter(recipientController);
 export { recipientService };
 export type { Recipient } from './recipient.types';
+export type { RecipientRepository } from './recipient.repository';

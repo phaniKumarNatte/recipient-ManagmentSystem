@@ -1,4 +1,4 @@
-import { RecipientRepository } from './recipient.repository';
+import type { RecipientRepository } from './recipient.repository';
 import { conflict, notFound } from '../../shared/utils/ApiError';
 import type { Paginated } from '../../shared/types/common';
 import type { Recipient, RecipientChanges } from './recipient.types';
@@ -21,9 +21,11 @@ function normalizeTags(tags: string[]): string[] {
  * It knows nothing about Express (no req/res) and nothing about Mongoose queries.
  */
 export class RecipientService {
-  // step1: the service builds its own concrete repository.
-  // Problem we will fix in Phase 22: we can't unit test this class without a real MongoDB.
-  private readonly repository = new RecipientRepository();
+  /**
+   * SOLID (DIP, Step 168): the service receives its repository from outside and only knows the
+   * INTERFACE. Production passes MongoRecipientRepository; unit tests pass an in-memory fake.
+   */
+  constructor(private readonly repository: RecipientRepository) {}
 
   async list(query: ListRecipientsQuery): Promise<Paginated<Recipient>> {
     const { page, limit, ...filter } = query;
