@@ -42,6 +42,11 @@ export class RecipientService {
     return recipient;
   }
 
+  /** Used by the channel module to load the recipients of a send request (Step 199). */
+  findManyByIds(ids: string[]): Promise<Recipient[]> {
+    return this.repository.findActiveByIds(ids);
+  }
+
   async create(input: CreateRecipientInput): Promise<Recipient> {
     // Rule: an email can belong to only one recipient — soft-deleted ones included.
     const existing = await this.repository.findByEmail(input.email);

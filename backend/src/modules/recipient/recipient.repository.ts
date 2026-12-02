@@ -50,6 +50,8 @@ function buildListFilter(filter: RecipientListFilter): Record<string, unknown> {
  */
 export interface RecipientRepository {
   findActiveById(id: string): Promise<Recipient | null>;
+  /** Active recipients with these ids (missing or deleted ids are simply left out). (Step 199) */
+  findActiveByIds(ids: string[]): Promise<Recipient[]>;
   /** Includes soft-deleted recipients: a deleted recipient still owns its email. */
   findByEmail(email: string): Promise<Recipient | null>;
   create(data: NewRecipientData): Promise<Recipient>;
@@ -75,6 +77,11 @@ export class MongoRecipientRepository implements RecipientRepository {
   async findActiveById(id: string): Promise<Recipient | null> {
     const doc = await RecipientModel.findOne({ _id: id, isDeleted: false }).lean<StoredRecipient>();
     return doc ? toRecipient(doc) : null;
+  }
+
+  async findActiveByIds(ids: string[]): Promise<Recipient[]> {
+    const docs = await RecipientModel.find({ _id: { $in: ids }, isDeleted: false }).lean<StoredRecipient[]>();
+    return docs.map(toRecipient);
   }
 
   /** Includes soft-deleted recipients: a deleted recipient still owns its email. */

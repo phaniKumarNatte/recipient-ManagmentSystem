@@ -51,6 +51,10 @@ export class InMemoryRecipientRepository implements RecipientRepository {
     return record ? this.toRecipient(record) : null;
   }
 
+  async findActiveByIds(ids: string[]): Promise<Recipient[]> {
+    return this.records.filter((r) => ids.includes(r.id) && !r.isDeleted).map((r) => this.toRecipient(r));
+  }
+
   async findByEmail(email: string): Promise<Recipient | null> {
     const record = this.records.find((r) => r.email === email);
     return record ? this.toRecipient(record) : null;
