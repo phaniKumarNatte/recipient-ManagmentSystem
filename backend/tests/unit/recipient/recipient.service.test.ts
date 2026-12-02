@@ -1,6 +1,7 @@
 import { RecipientService } from '../../../src/modules/recipient/recipient.service';
 import { ApiError } from '../../../src/shared/utils/ApiError';
 import { InMemoryRecipientRepository } from '../../fakes/InMemoryRecipientRepository';
+import { InMemoryConsentRepository } from '../../fakes/InMemoryConsentRepository';
 
 /*
  * Unit tests for the business rules (Step 170).
@@ -14,7 +15,7 @@ describe('RecipientService', () => {
   beforeEach(() => {
     // Arrange (shared): a fresh fake and a service that depends only on the interface.
     repository = new InMemoryRecipientRepository();
-    service = new RecipientService(repository);
+    service = new RecipientService(repository, new InMemoryConsentRepository());
   });
 
   describe('create', () => {

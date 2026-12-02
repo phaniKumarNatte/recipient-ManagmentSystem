@@ -80,7 +80,9 @@ export class MongoRecipientRepository implements RecipientRepository {
   }
 
   async findActiveByIds(ids: string[]): Promise<Recipient[]> {
-    const docs = await RecipientModel.find({ _id: { $in: ids }, isDeleted: false }).lean<StoredRecipient[]>();
+    const docs = await RecipientModel.find({ _id: { $in: ids }, isDeleted: false }).lean<
+      StoredRecipient[]
+    >();
     return docs.map(toRecipient);
   }
 
@@ -118,7 +120,10 @@ export class MongoRecipientRepository implements RecipientRepository {
     return result.modifiedCount === 1;
   }
 
-  async findPage(filter: RecipientListFilter, { skip, limit }: PageOptions): Promise<RecipientPageResult> {
+  async findPage(
+    filter: RecipientListFilter,
+    { skip, limit }: PageOptions,
+  ): Promise<RecipientPageResult> {
     const query = buildListFilter(filter);
     const [docs, total] = await Promise.all([
       RecipientModel.find(query)

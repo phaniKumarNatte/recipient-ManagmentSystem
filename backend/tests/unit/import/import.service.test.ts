@@ -3,6 +3,7 @@ import type { Importer } from '../../../src/modules/import/importers/importer.in
 import type { FileType, ImportResult } from '../../../src/modules/import/import.types';
 import { RecipientService } from '../../../src/modules/recipient';
 import { InMemoryRecipientRepository } from '../../fakes/InMemoryRecipientRepository';
+import { InMemoryConsentRepository } from '../../fakes/InMemoryConsentRepository';
 
 /** A stub importer that returns whatever result we give it. The service can't tell it's fake. */
 class StubImporter implements Importer {
@@ -16,7 +17,7 @@ function buildService(result: ImportResult) {
   const repository = new InMemoryRecipientRepository();
   const stub = new StubImporter(result);
   const importers: Record<FileType, Importer> = { csv: stub, xlsx: stub, json: stub };
-  return { repository, service: new ImportService(importers, new RecipientService(repository)) };
+  return { repository, service: new ImportService(importers, new RecipientService(repository, new InMemoryConsentRepository())) };
 }
 
 describe('ImportService (with a stub Importer)', () => {

@@ -13,6 +13,10 @@ vi.mock('../api/recipients.api', () => ({
   deleteRecipient: vi.fn(),
 }));
 vi.mock('../api/deliveries.api', () => ({ listDeliveries: vi.fn() }));
+vi.mock('../api/consents.api', () => ({
+  getConsents: vi.fn(() => Promise.resolve({ email: true, sms: true })),
+  setConsent: vi.fn(),
+}));
 
 describe('Role-aware UI (Step 212)', () => {
   beforeEach(() => {

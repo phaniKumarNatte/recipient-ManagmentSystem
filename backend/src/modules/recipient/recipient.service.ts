@@ -1,7 +1,9 @@
 import type { RecipientRepository } from './recipient.repository';
 import { conflict, notFound } from '../../shared/utils/ApiError';
 import type { Paginated } from '../../shared/types/common';
-import type { Recipient, RecipientChanges } from './recipient.types';
+import type { IRecipientService, Recipient, RecipientChanges } from './recipient.types';
+import type { ConsentMap, ConsentRepository } from '../consent';
+import { CHANNELS, type Channel } from '../../shared/types/channel';
 import type {
   CreateRecipientInput,
   ListRecipientsQuery,
@@ -20,12 +22,15 @@ function normalizeTags(tags: string[]): string[] {
  * SRP: it decides WHAT should happen (unique emails, soft delete, pagination math).
  * It knows nothing about Express (no req/res) and nothing about Mongoose queries.
  */
-export class RecipientService {
+export class RecipientService implements IRecipientService {
   /**
    * SOLID (DIP, Step 168): the service receives its repository from outside and only knows the
    * INTERFACE. Production passes MongoRecipientRepository; unit tests pass an in-memory fake.
    */
-  constructor(private readonly repository: RecipientRepository) {}
+  constructor(
+    private readonly repository: RecipientRepository,
+    private readonly consents: ConsentRepository,
+  ) {}
 
   async list(query: ListRecipientsQuery): Promise<Paginated<Recipient>> {
     const { page, limit, ...filter } = query;
@@ -92,7 +97,9 @@ export class RecipientService {
   async createMany(
     inputs: Array<CreateRecipientInput & { row: number }>,
   ): Promise<{ importedCount: number; errors: Array<{ row: number; message: string }> }> {
-    const taken = new Set(await this.repository.findExistingEmails(inputs.map((input) => input.email)));
+    const taken = new Set(
+      await this.repository.findExistingEmails(inputs.map((input) => input.email)),
+    );
     const errors: Array<{ row: number; message: string }> = [];
     const toInsert = [];
 
@@ -106,5 +113,27 @@ export class RecipientService {
 
     const importedCount = await this.repository.createMany(toInsert);
     return { importedCount, errors };
+  }
+
+  // --- Consent (Phase 28) ----------------------------------------------------------------
+
+  /** Opt-out model: a channel without a record counts as opted in (Step 217). */
+  async getConsents(id: string): Promise<ConsentMap> {
+    await this.getById(id); // 404 if the recipient does not exist
+    const records = await this.consents.findForRecipient(id);
+    const map = Object.fromEntries(CHANNELS.map((channel) => [channel, true])) as ConsentMap;
+    for (const record of records) map[record.channel] = record.optedIn;
+    return map;
+  }
+
+  async setConsent(id: string, channel: Channel, optedIn: boolean): Promise<ConsentMap> {
+    await this.getById(id);
+    await this.consents.setOptIn(id, channel, optedIn);
+    return this.getConsents(id);
+  }
+
+  async isOptedIn(id: string, channel: Channel): Promise<boolean> {
+    const records = await this.consents.findForRecipient(id);
+    return records.find((record) => record.channel === channel)?.optedIn ?? true;
   }
 }

@@ -1,5 +1,6 @@
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
+import { CHANNELS } from '../../shared/types/channel';
 
 /*
  * All recipient input rules in ONE place (Step 160).
@@ -41,17 +42,26 @@ export const listRecipientsQuerySchema = z
     createdFrom: z.string().regex(DATE_ONLY, 'Use the format YYYY-MM-DD').optional(),
     createdTo: z.string().regex(DATE_ONLY, 'Use the format YYYY-MM-DD').optional(),
   })
-  .refine((query) => !query.createdFrom || !query.createdTo || query.createdFrom <= query.createdTo, {
-    message: 'createdFrom must be on or before createdTo',
-    path: ['createdFrom'],
-  });
+  .refine(
+    (query) => !query.createdFrom || !query.createdTo || query.createdFrom <= query.createdTo,
+    {
+      message: 'createdFrom must be on or before createdTo',
+      path: ['createdFrom'],
+    },
+  );
 
 export const recipientIdParamsSchema = z.object({
   id: z.string().refine((id) => isValidObjectId(id), 'Invalid recipient id'),
 });
+
+/** /api/recipients/:id/consents/:channel (Step 217) */
+export const consentParamsSchema = recipientIdParamsSchema.extend({ channel: z.enum(CHANNELS) });
+export const setConsentBodySchema = z.object({ optedIn: z.boolean() });
 
 // Types come FROM the schemas, so rules and types can never disagree.
 export type CreateRecipientInput = z.infer<typeof createRecipientSchema>;
 export type UpdateRecipientInput = z.infer<typeof updateRecipientSchema>;
 export type ListRecipientsQuery = z.infer<typeof listRecipientsQuerySchema>;
 export type RecipientIdParams = z.infer<typeof recipientIdParamsSchema>;
+export type ConsentParams = z.infer<typeof consentParamsSchema>;
+export type SetConsentBody = z.infer<typeof setConsentBodySchema>;

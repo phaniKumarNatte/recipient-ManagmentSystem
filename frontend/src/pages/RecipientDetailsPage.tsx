@@ -10,6 +10,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useDeleteRecipient } from '../hooks/useDeleteRecipient';
 import DeliveryHistory from '../components/recipients/DeliveryHistory';
 import RecipientActions from '../components/recipients/RecipientActions';
+import ConsentToggles from '../components/recipients/ConsentToggles';
 import { usePermissions } from '../hooks/usePermissions';
 
 const backLinkClass = 'text-sm font-medium text-indigo-700 hover:underline';
@@ -103,6 +104,7 @@ function RecipientDetailsPage() {
         <DetailRow label="Last updated">{new Date(recipient.updatedAt).toLocaleString()}</DetailRow>
       </dl>
 
+      <ConsentToggles recipientId={recipient.id} canEdit={can('recipient:edit')} />
       <DeliveryHistory recipientId={recipient.id} />
 
       <ConfirmDialog

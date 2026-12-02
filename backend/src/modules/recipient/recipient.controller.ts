@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express';
 import type { RecipientService } from './recipient.service';
 import type {
+  ConsentParams,
   CreateRecipientInput,
   ListRecipientsQuery,
   RecipientIdParams,
+  SetConsentBody,
   UpdateRecipientInput,
 } from './recipient.validation';
 
@@ -46,5 +48,18 @@ export class RecipientController {
   remove = async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params as RecipientIdParams;
     res.status(200).json({ success: true, data: await this.service.softDelete(id) });
+  };
+
+  getConsents = async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params as RecipientIdParams;
+    res.status(200).json({ success: true, data: await this.service.getConsents(id) });
+  };
+
+  setConsent = async (req: Request, res: Response): Promise<void> => {
+    const { id, channel } = req.params as ConsentParams;
+    const { optedIn } = req.body as SetConsentBody;
+    res
+      .status(200)
+      .json({ success: true, data: await this.service.setConsent(id, channel, optedIn) });
   };
 }

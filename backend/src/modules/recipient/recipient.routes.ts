@@ -5,9 +5,11 @@ import { requireRole } from '../../shared/middlewares/roleCheck';
 import { asyncHandler } from '../../shared/utils/asyncHandler';
 import type { RecipientController } from './recipient.controller';
 import {
+  consentParamsSchema,
   createRecipientSchema,
   listRecipientsQuerySchema,
   recipientIdParamsSchema,
+  setConsentBodySchema,
   updateRecipientSchema,
 } from './recipient.validation';
 
@@ -24,9 +26,18 @@ export function createRecipientRouter(controller: RecipientController): Router {
   router.get('/', validate({ query: listRecipientsQuerySchema }), asyncHandler(controller.list));
   // Must be registered BEFORE '/:id', otherwise Express would treat "tags" as an id.
   router.get('/tags', asyncHandler(controller.getTags));
-  router.get('/:id', validate({ params: recipientIdParamsSchema }), asyncHandler(controller.getById));
+  router.get(
+    '/:id',
+    validate({ params: recipientIdParamsSchema }),
+    asyncHandler(controller.getById),
+  );
   const adminOnly = requireRole('admin');
-  router.post('/', adminOnly, validate({ body: createRecipientSchema }), asyncHandler(controller.create));
+  router.post(
+    '/',
+    adminOnly,
+    validate({ body: createRecipientSchema }),
+    asyncHandler(controller.create),
+  );
   router.patch(
     '/:id',
     adminOnly,
@@ -38,6 +49,19 @@ export function createRecipientRouter(controller: RecipientController): Router {
     adminOnly,
     validate({ params: recipientIdParamsSchema }),
     asyncHandler(controller.remove),
+  );
+
+  // Consent per channel (Step 217): everyone can read, only admins can change.
+  router.get(
+    '/:id/consents',
+    validate({ params: recipientIdParamsSchema }),
+    asyncHandler(controller.getConsents),
+  );
+  router.put(
+    '/:id/consents/:channel',
+    adminOnly,
+    validate({ params: consentParamsSchema, body: setConsentBodySchema }),
+    asyncHandler(controller.setConsent),
   );
 
   return router;

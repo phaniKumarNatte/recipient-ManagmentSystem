@@ -1,4 +1,4 @@
-import type { RecipientService } from '../recipient';
+import type { IRecipientService } from '../recipient';
 import type { DeliveryService } from '../delivery';
 import type { Channel } from '../../shared/types/channel';
 import type { MessageSender } from './senders/sender.interface';
@@ -9,11 +9,15 @@ import type { RecipientSendResult } from './channel.types';
  * SOLID (OCP): it picks the sender from the registry and never mentions "email" or "sms".
  * SOLID (LSP): it can trust every sender to resolve (never throw) for bad recipient data.
  * Every attempt that reaches a sender is saved as a delivery log (Step 204).
+ * Recipients who opted out of the channel are skipped and logged as 'skipped' (Step 219).
+ *
+ * step6a — ISP violation on purpose: it depends on the WHOLE IRecipientService (11 methods)
+ * but only uses findManyByIds() and isOptedIn().
  */
 export class ChannelService {
   constructor(
     private readonly senders: Record<Channel, MessageSender>,
-    private readonly recipients: RecipientService,
+    private readonly recipients: IRecipientService,
     private readonly deliveries: DeliveryService,
   ) {}
 
@@ -23,7 +27,6 @@ export class ChannelService {
     const byId = new Map(found.map((recipient) => [recipient.id, recipient]));
 
     const results: RecipientSendResult[] = [];
-    // One at a time keeps the example simple (and is kind to real providers' rate limits).
     for (const recipientId of recipientIds) {
       const recipient = byId.get(recipientId);
       if (!recipient) {
@@ -31,13 +34,18 @@ export class ChannelService {
         continue;
       }
 
-      const result = await sender.send(recipient, message);
-      const outcome: RecipientSendResult =
-        result.status === 'sent'
-          ? { recipientId, status: 'sent', messageId: result.messageId }
-          : { recipientId, status: 'failed', error: result.error };
+      let outcome: RecipientSendResult;
+      if (!(await this.recipients.isOptedIn(recipientId, channel))) {
+        // Consent rule (Step 219): never contact someone who unsubscribed from this channel.
+        outcome = { recipientId, status: 'skipped', error: `Recipient opted out of ${channel}` };
+      } else {
+        const result = await sender.send(recipient, message);
+        outcome =
+          result.status === 'sent'
+            ? { recipientId, status: 'sent', messageId: result.messageId }
+            : { recipientId, status: 'failed', error: result.error };
+      }
 
-      // Every attempt that reached a sender is logged, success or failure (Step 204).
       await this.deliveries.record({
         recipientId,
         recipientName: recipient.name,
