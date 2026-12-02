@@ -11,5 +11,12 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Coverage (Step 228): a guide to find untested code, not a gate.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/main.tsx', 'src/test/**', 'src/mocks/**', 'src/**/*.test.{ts,tsx}', 'src/vite-env.d.ts'],
+      reporter: ['text-summary', 'html'],
+    },
   },
 });
