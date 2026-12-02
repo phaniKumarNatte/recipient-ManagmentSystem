@@ -23,3 +23,9 @@ export interface Paginated<T> {
   total: number;
   totalPages: number;
 }
+
+/** skip/limit for a paged database query. Shared by every module that lists data. */
+export interface PageOptions {
+  skip: number;
+  limit: number;
+}

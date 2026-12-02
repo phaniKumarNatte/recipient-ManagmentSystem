@@ -8,6 +8,7 @@ import { authRoutes } from './modules/auth';
 import { recipientRoutes } from './modules/recipient';
 import { importRoutes } from './modules/import';
 import { messageRoutes } from './modules/channel';
+import { deliveryRoutes } from './modules/delivery';
 
 /**
  * app.ts builds the Express app but does NOT call listen() (Step 38).
@@ -38,6 +39,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/recipients', recipientRoutes);
 app.use('/api/imports', importRoutes);
 app.use('/api/messages', messageRoutes);
+app.use('/api/deliveries', deliveryRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

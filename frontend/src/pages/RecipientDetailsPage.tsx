@@ -8,6 +8,7 @@ import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import { useDeleteRecipient } from '../hooks/useDeleteRecipient';
+import DeliveryHistory from '../components/recipients/DeliveryHistory';
 
 const backLinkClass = 'text-sm font-medium text-indigo-700 hover:underline';
 
@@ -103,6 +104,8 @@ function RecipientDetailsPage() {
         <DetailRow label="Created">{new Date(recipient.createdAt).toLocaleString()}</DetailRow>
         <DetailRow label="Last updated">{new Date(recipient.updatedAt).toLocaleString()}</DetailRow>
       </dl>
+
+      <DeliveryHistory recipientId={recipient.id} />
 
       <ConfirmDialog
         isOpen={deletion.pending !== null}

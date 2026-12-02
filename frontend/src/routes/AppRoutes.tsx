@@ -7,6 +7,7 @@ import RecipientListPage from '../pages/RecipientListPage';
 import RecipientDetailsPage from '../pages/RecipientDetailsPage';
 import ImportPage from '../pages/ImportPage';
 import SendMessagePage from '../pages/SendMessagePage';
+import DeliveryLogsPage from '../pages/DeliveryLogsPage';
 import AppLayout from '../layouts/AppLayout';
 import ProtectedRoute from './ProtectedRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
@@ -27,6 +28,7 @@ function AppRoutes() {
           <Route path="/recipients/:id/edit" element={<RecipientFormPage />} />
           <Route path="/import" element={<ImportPage />} />
           <Route path="/messages/send" element={<SendMessagePage />} />
+          <Route path="/deliveries" element={<DeliveryLogsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

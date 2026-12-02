@@ -7,8 +7,10 @@ import { deleteRecipient, getRecipient } from '../api/recipients.api';
 import { mockRecipients } from '../mocks/recipients.mock';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { makeApiError } from '../test/axiosError';
+import { listDeliveries } from '../api/deliveries.api';
 
 vi.mock('../api/recipients.api', () => ({ getRecipient: vi.fn(), deleteRecipient: vi.fn() }));
+vi.mock('../api/deliveries.api', () => ({ listDeliveries: vi.fn() }));
 const mockedGet = vi.mocked(getRecipient);
 const ana = mockRecipients[0]!;
 
@@ -26,6 +28,24 @@ describe('RecipientDetailsPage', () => {
   beforeEach(() => {
     mockedGet.mockReset();
     vi.mocked(deleteRecipient).mockReset();
+    vi.mocked(listDeliveries).mockResolvedValue({
+      items: [
+        {
+          id: 'd1',
+          recipientId: 'r1',
+          recipientName: 'Ana Ruiz',
+          channel: 'email',
+          message: 'Welcome!',
+          status: 'sent',
+          messageId: 'email_1',
+          createdAt: '2026-01-10T10:00:00.000Z',
+        },
+      ],
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPages: 1,
+    });
   });
 
   it('loads the recipient for the id in the URL and shows its details', async () => {
@@ -82,5 +102,15 @@ describe('RecipientDetailsPage', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(vi.mocked(deleteRecipient)).not.toHaveBeenCalled();
+  });
+
+  it('shows the delivery history of the recipient', async () => {
+    mockedGet.mockResolvedValue(ana);
+    renderDetails();
+    expect(await screen.findByText('Welcome!')).toBeInTheDocument();
+    expect(vi.mocked(listDeliveries)).toHaveBeenCalledWith(
+      expect.objectContaining({ recipientId: 'r1', page: 1 }),
+      expect.any(AbortSignal),
+    );
   });
 });

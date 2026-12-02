@@ -33,10 +33,7 @@ export interface RecipientListFilter {
   createdTo?: string;
 }
 
-export interface PageOptions {
-  skip: number;
-  limit: number;
-}
+export type { PageOptions } from '../../shared/types/common';
 
 export interface RecipientPageResult {
   items: Recipient[];
